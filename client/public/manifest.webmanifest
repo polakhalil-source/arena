@@ -1,0 +1,19 @@
+{
+  "name": "Arena · Real-time Quiz Platform",
+  "short_name": "Arena",
+  "description": "Host and play live multiplayer quizzes in real time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d1a",
+  "theme_color": "#0b0d1a",
+  "icons": [
+    {
+      "src": "/arena-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

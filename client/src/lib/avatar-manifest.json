@@ -1,0 +1,512 @@
+[
+  {
+    "id": "fi-2822373",
+    "name": "adventurer",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822371",
+    "name": "explorer",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822366",
+    "name": "barbarian",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822374",
+    "name": "swordsman",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822377",
+    "name": "wizard",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-2822370",
+    "name": "druid",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822376",
+    "name": "ninja",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-2822368",
+    "name": "samurai",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-2822364",
+    "name": "priest",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822372",
+    "name": "dragon",
+    "rarity": "mythic"
+  },
+  {
+    "id": "fi-2822380",
+    "name": "thief",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822369",
+    "name": "alchemist",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822378",
+    "name": "magician",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822359",
+    "name": "monk",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822361",
+    "name": "crossbowman",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822375",
+    "name": "knight",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-2822379",
+    "name": "assassin",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822363",
+    "name": "archer",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822365",
+    "name": "martial-artist",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-2822367",
+    "name": "gunner",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793111",
+    "name": "zeus",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-4793254",
+    "name": "hades",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-4793184",
+    "name": "poseidon",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-4793339",
+    "name": "athena",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793361",
+    "name": "apollo",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793376",
+    "name": "artemis",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793329",
+    "name": "aphrodite",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793319",
+    "name": "hera",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793062",
+    "name": "demeter",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793352",
+    "name": "dionysus",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793084",
+    "name": "hermes",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793056",
+    "name": "hephaestus",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793069",
+    "name": "ares",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793099",
+    "name": "prometheus",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793088",
+    "name": "themis",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793080",
+    "name": "nike",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793094",
+    "name": "titan",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793108",
+    "name": "persephone",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793135",
+    "name": "perseus",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793127",
+    "name": "hercules",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793147",
+    "name": "atlas",
+    "rarity": "rare"
+  },
+  {
+    "id": "fi-4793166",
+    "name": "medusa",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-4793170",
+    "name": "minotaur",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-4793190",
+    "name": "cyclops",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-4793197",
+    "name": "cerberus",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-4793224",
+    "name": "centaur",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-4793159",
+    "name": "pegasus",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-4793074",
+    "name": "pan",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642207",
+    "name": "pirate-captain",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642159",
+    "name": "pirate",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642277",
+    "name": "pirate-red",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642251",
+    "name": "pirate-scarf",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642260",
+    "name": "pirate-beard",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642283",
+    "name": "pirate-hat",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642264",
+    "name": "pirate-old",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2642236",
+    "name": "pirate-young",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136584",
+    "name": "pirate-classic",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3426380",
+    "name": "pirate-lady",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3426450",
+    "name": "pirate-parrot",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136573",
+    "name": "witch",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-3426285",
+    "name": "necromancer",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-3426038",
+    "name": "zombie",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136671",
+    "name": "zombie-girl",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136653",
+    "name": "dracula",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-3426041",
+    "name": "skeleton",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136655",
+    "name": "skeleton-hat",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136576",
+    "name": "monster",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136582",
+    "name": "nun",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136577",
+    "name": "reaper",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136631",
+    "name": "grim-reaper",
+    "rarity": "legendary"
+  },
+  {
+    "id": "fi-2136618",
+    "name": "mummy",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136635",
+    "name": "werewolf",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-2136643",
+    "name": "clown",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136664",
+    "name": "headless",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136574",
+    "name": "ghost",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2136602",
+    "name": "ghost-boo",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886961",
+    "name": "scarecrow",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3426280",
+    "name": "gladiator",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-3426206",
+    "name": "viking",
+    "rarity": "epic"
+  },
+  {
+    "id": "fi-1886661",
+    "name": "chef",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566637",
+    "name": "police-officer",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3429440",
+    "name": "teacher",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886902",
+    "name": "duck",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566725",
+    "name": "diver",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886915",
+    "name": "farmer",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886804",
+    "name": "waiter",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566626",
+    "name": "lawyer",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886624",
+    "name": "surfer",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886626",
+    "name": "surfer-girl",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3429467",
+    "name": "cheerleader",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566531",
+    "name": "detective",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566621",
+    "name": "suspect",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1886768",
+    "name": "businessman",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1887034",
+    "name": "engineer",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2968967",
+    "name": "doctor",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2968973",
+    "name": "nurse",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3426004",
+    "name": "gambler",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566819",
+    "name": "groom",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-2267717",
+    "name": "call-center",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-3426548",
+    "name": "croupier",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566568",
+    "name": "defendant",
+    "rarity": "common"
+  },
+  {
+    "id": "fi-1566649",
+    "name": "witness",
+    "rarity": "common"
+  }
+]
