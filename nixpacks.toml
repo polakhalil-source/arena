@@ -1,0 +1,5 @@
+# Railway/Nixpacks build config.
+# NODE_ENV=production makes npm omit devDependencies, but the client build
+# needs Vite (a devDependency) — force a full install at build time.
+[phases.install]
+cmds = ["npm ci --include=dev"]
