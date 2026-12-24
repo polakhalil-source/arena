@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /* The light and the dark look; the colours themselves are in index.css. The device decides until somebody
  * presses the button. Only a choice that differs from the device is stored, so that everybody else goes on
- * following theirs, also when it turns dark in the evening. public/theme.js does the same before the first paint. */
+ * following theirs, also when it turns dark in the evening. public/start.js does the same before the first paint. */
 
 const KEY = 'arena-theme';
 const root = document.documentElement;

@@ -3,6 +3,7 @@ import { freshAccessToken } from '../../lib/api.js';
 import { CARD_LOOK } from '../../lib/cardLook.js';
 import { noteServerTime } from '../../lib/clock.js';
 import { forgetHosting, rememberHosting } from '../../lib/hosting.js';
+import { relay } from '../../lib/i18n.js';
 import { music } from '../../lib/music.js';
 import { listen, onEveryConnect, request } from '../../lib/socket.js';
 import { sound } from '../../lib/sound.js';
@@ -109,7 +110,7 @@ export function useHostGame(pin) {
       },
       'power:broadcast': ({ effect, startedAt, cardType, message }) => {
         if (effect === 'extra_time') patch({ startedAt, closing: false });
-        toast(message, { Icon: CARD_LOOK[cardType]?.Icon });
+        toast(relay(message), { Icon: CARD_LOOK[cardType]?.Icon });
       },
     });
     const stopJoining = onEveryConnect(join);

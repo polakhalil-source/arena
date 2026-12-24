@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronDown } from 'lucide-react';
+import { say } from '../../../lib/i18n.js';
 
 /** What the bar needs from the question it belongs to: the player's power-up `cards` and the reading direction. */
 export const DockContext = createContext({});
@@ -40,7 +41,7 @@ export function Dock({ children }) {
       <div className={clsx('on-surface pb-safe sticky bottom-0 z-20 -mx-4 mt-auto px-4 sm:mx-0', filled && 'rounded-t-2xl bg-surface pt-3 short:pt-2 flat:fixed flat:inset-x-0 flat:bottom-auto flat:top-0 flat:z-40 flat:mx-auto flat:w-max flat:bg-transparent flat:pb-0')}>
         {more && (
           <div dir={dir} className="pointer-events-none absolute inset-x-4 bottom-full flex justify-end pb-2 sm:inset-x-0 flat:fixed flat:inset-x-4 flat:bottom-0">
-            <button type="button" onClick={() => end.current.scrollIntoView({ behavior: 'smooth', block: 'end' })} aria-label="More below"
+            <button type="button" onClick={() => end.current.scrollIntoView({ behavior: 'smooth', block: 'end' })} aria-label={say('More below')}
               className="anim-pop btn-icon pointer-events-auto !rounded-full bg-raised shadow-float dark:ring-2 dark:ring-line-strong"><ChevronDown className="h-7 w-7" strokeWidth={3} aria-hidden /></button>
           </div>
         )}
@@ -51,7 +52,7 @@ export function Dock({ children }) {
   );
 }
 
-export function SubmitButton({ children = 'Submit', ...props }) {
+export function SubmitButton({ children = say('Submit'), ...props }) {
   return <button type="button" className="btn-primary min-h-12 min-w-0 flex-1 px-2 text-lg" {...props}>{children}</button>;
 }
 

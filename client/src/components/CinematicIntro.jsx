@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { serverNow } from '../lib/clock.js';
+import { say } from '../lib/i18n.js';
 import { music } from '../lib/music.js';
 import { sound } from '../lib/sound.js';
 import { Shape } from './Shape.jsx';
@@ -16,6 +17,7 @@ const THEMES = {
   3: { bg: '#b5179e', ray: '#d43cbe', text: 'text-white' },
   more: { bg: '#d61f37', ray: '#f04a5f', text: 'text-white' },
 };
+const JOINED = /[\u0600-\u06FF]/; // Arabic letters hold on to each other: such a word comes in one piece
 const LABELS = { 2: 'DOUBLE POINTS!', 3: 'TRIPLE POINTS!' };
 
 /** True while the intro of this question is still playing. */
@@ -58,7 +60,7 @@ function Rays({ theme, delay }) {
 export function CinematicIntro({ multiplier = 2, roundType = '', opensAt }) {
   const mystery = roundType === 'mystery';
   const theme = mystery ? THEMES.mystery : THEMES[multiplier] || THEMES.more;
-  const label = mystery ? 'MYSTERY MULTIPLIER!' : LABELS[multiplier] || `${multiplier}X POINTS!`;
+  const label = mystery ? say('MYSTERY MULTIPLIER!') : LABELS[multiplier] ? say(LABELS[multiplier]) : say('{n}X POINTS!', { n: multiplier });
   // Somebody who reconnects halfway through joins the timeline where it is.
   const elapsed = useMemo(() => Math.max(0, INTRO_MS - (opensAt - serverNow())), [opensAt]);
   const at = (ms) => `${Math.round(ms - elapsed)}ms`;
@@ -96,7 +98,7 @@ export function CinematicIntro({ multiplier = 2, roundType = '', opensAt }) {
             const before = words.slice(0, w).join(' ').length;
             return (
               <span key={word} className="flex">
-                {[...word].map((letter, i) => <span key={i} style={{ animation: `intro-letter 300ms ease-out ${at(750 + (before + i) * 35)} both` }}>{letter}</span>)}
+                {(JOINED.test(word) ? [word] : [...word]).map((letter, i) => <span key={i} style={{ animation: `intro-letter 300ms ease-out ${at(750 + (before + i) * 35)} both` }}>{letter}</span>)}
               </span>
             );
           })}

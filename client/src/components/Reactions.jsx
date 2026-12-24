@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { say } from '../lib/i18n.js';
 import { listen } from '../lib/socket.js';
 
 const MAX_FLOATING = 20;
@@ -39,7 +40,7 @@ export function EmoteBar({ onReact }) {
   return (
     <div className="on-surface pointer-events-auto mx-auto flex w-full max-w-md justify-between rounded-full bg-surface px-2 py-1">
       {EMOTES.map((emoji) => (
-        <button key={emoji} type="button" onClick={() => onReact(emoji)} aria-label={`React with ${emoji}`}
+        <button key={emoji} type="button" onClick={() => onReact(emoji)} aria-label={say('React with {emoji}', { emoji })}
           className="grid h-11 min-w-0 flex-1 place-items-center rounded-full text-2xl transition-transform active:scale-125 hover:bg-mist">
           {emoji}
         </button>

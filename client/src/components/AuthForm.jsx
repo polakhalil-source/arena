@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Layout } from './Layout.jsx';
 import { errorText } from '../lib/api.js';
+import { say } from '../lib/i18n.js';
 
-/** The card shared by log in and sign up. `onSubmit` gets the field values and may throw. */
+/** The card shared by log in and sign up. `onSubmit` gets the field values and may throw. An address or a password runs from left to right in any language. */
 export function AuthForm({ title, subtitle, fields, submitLabel, busyLabel, onSubmit, footer }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,11 +28,11 @@ export function AuthForm({ title, subtitle, fields, submitLabel, busyLabel, onSu
           <h1 className="text-4xl font-black tracking-tight low:text-3xl">{title}</h1>
           <p className="hint mb-6 mt-2 low:mb-4">{subtitle}</p>
           <form onSubmit={submit} className="space-y-4">
-            {fields.map(({ name, label, hint, ...input }) => (
+            {fields.map(({ name, label, hint, rule, dir = 'ltr', ...input }) => (
               <div key={name}>
-                <label className="label" htmlFor={name}>{label}</label>
-                <input id={name} name={name} className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={hint && `${name}-hint`} {...input} />
-                {hint && <p id={`${name}-hint`} className="hint mt-1">{hint}</p>}
+                <label className="label" htmlFor={name}>{say(label)}</label>
+                <input id={name} name={name} className="input rtl:text-right" dir={dir} title={rule && say(rule)} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={hint && `${name}-hint`} {...input} />
+                {hint && <p id={`${name}-hint`} className="hint mt-1">{say(hint)}</p>}
               </div>
             ))}
             {error && <div className="notice-error" role="alert">{error}</div>}

@@ -15,7 +15,9 @@ MongoDB, Express, React, Node.js, Socket.IO, Tailwind and Vite, in one repositor
 - **Power cards:** three random ones per player, out of extra time, 50/50, shield, heist, freeze and double or nothing.
 - **The host stays in charge:** open the results early, accept an answer that was marked wrong, rename or
   remove a player, end the game at any moment.
-- **Arabic and English side by side:** every question is laid out in its own reading direction, and typed Arabic
+- **The interface in Arabic and English**, from right to left in Arabic. The device decides, until somebody presses the
+  button at the top, so the host and every player can each use their own.
+- **Questions in both languages, side by side:** every question is laid out in its own reading direction, and typed Arabic
   is accepted however a phone keyboard writes it (hamzas, final ya, ta marbuta, diacritics, Arabic digits).
 - **A light and a dark look.** The device decides, until somebody presses the button at the top.
 - **Players need no account.** A PIN or the QR code, a name and one of 102 characters is enough. With an account
@@ -116,10 +118,11 @@ server/test               the engine and real socket connections, without a data
 client/src
   pages/                  Landing, Login, Register, Dashboard; quiz/, host/, play/
   components/             what the pages share
-  lib/                    connection, clock, seat, sound, characters, direction
+  lib/                    connection, clock, seat, sound, characters, direction of the text
+  lib/i18n.js, arabic.js  the interface in both languages; `npm test -w client` lists what has no Arabic yet
   index.css               the colours of both looks, surfaces, buttons, answer colours, motion
 client/tailwind.config.js names those colours, and holds the ones that never change
-client/public/theme.js    picks the light or the dark look before the first paint
+client/public/start.js    picks the look and the language before the first paint
 ```
 
 ## HTTP API

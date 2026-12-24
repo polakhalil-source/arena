@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
+import { say } from '../lib/i18n.js';
 import { closeDialog, dismissToast, useDialog, useToasts } from '../store/ui.js';
 import { Modal } from './Modal.jsx';
 
@@ -62,11 +63,11 @@ function DialogBody({ dialog }) {
                 {a.color && <span className="h-4 w-4 rounded ring-1 ring-black/15" style={{ background: a.color }} />}{a.label}
               </button>
             ))}
-            <button type="button" onClick={() => closeDialog(null)} className="btn-ghost w-full">Cancel</button>
+            <button type="button" onClick={() => closeDialog(null)} className="btn-ghost w-full">{say('Cancel')}</button>
           </div>
         ) : (
           <div className="flex gap-3">
-            <button type="button" onClick={() => closeDialog(null)} className="btn-secondary flex-1">Cancel</button>
+            <button type="button" onClick={() => closeDialog(null)} className="btn-secondary flex-1">{say('Cancel')}</button>
             <button className={`${dialog.danger ? 'btn-danger' : 'btn-primary'} flex-1`} disabled={dialog.kind === 'text' && !text.trim()}>{dialog.confirmLabel}</button>
           </div>
         )}

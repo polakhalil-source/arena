@@ -2,511 +2,613 @@
   {
     "id": "fi-2822373",
     "name": "adventurer",
+    "ar": "مغامر",
     "rarity": "rare"
   },
   {
     "id": "fi-2822371",
     "name": "explorer",
+    "ar": "مستكشف",
     "rarity": "rare"
   },
   {
     "id": "fi-2822366",
     "name": "barbarian",
+    "ar": "محارب بربري",
     "rarity": "rare"
   },
   {
     "id": "fi-2822374",
     "name": "swordsman",
+    "ar": "مبارز",
     "rarity": "rare"
   },
   {
     "id": "fi-2822377",
     "name": "wizard",
+    "ar": "ساحر",
     "rarity": "legendary"
   },
   {
     "id": "fi-2822370",
     "name": "druid",
+    "ar": "حكيم الغابة",
     "rarity": "rare"
   },
   {
     "id": "fi-2822376",
     "name": "ninja",
+    "ar": "نينجا",
     "rarity": "epic"
   },
   {
     "id": "fi-2822368",
     "name": "samurai",
+    "ar": "ساموراي",
     "rarity": "epic"
   },
   {
     "id": "fi-2822364",
     "name": "priest",
+    "ar": "كاهن",
     "rarity": "rare"
   },
   {
     "id": "fi-2822372",
     "name": "dragon",
+    "ar": "تنين",
     "rarity": "mythic"
   },
   {
     "id": "fi-2822380",
     "name": "thief",
+    "ar": "لص",
     "rarity": "rare"
   },
   {
     "id": "fi-2822369",
     "name": "alchemist",
+    "ar": "كيميائي",
     "rarity": "rare"
   },
   {
     "id": "fi-2822378",
     "name": "magician",
+    "ar": "صاحب خدع",
     "rarity": "rare"
   },
   {
     "id": "fi-2822359",
     "name": "monk",
+    "ar": "راهب",
     "rarity": "rare"
   },
   {
     "id": "fi-2822361",
     "name": "crossbowman",
+    "ar": "رامي القوس الآلي",
     "rarity": "rare"
   },
   {
     "id": "fi-2822375",
     "name": "knight",
+    "ar": "فارس",
     "rarity": "epic"
   },
   {
     "id": "fi-2822379",
     "name": "assassin",
+    "ar": "قاتل خفي",
     "rarity": "rare"
   },
   {
     "id": "fi-2822363",
     "name": "archer",
+    "ar": "رامي سهام",
     "rarity": "rare"
   },
   {
     "id": "fi-2822365",
     "name": "martial-artist",
+    "ar": "لاعب فنون قتالية",
     "rarity": "rare"
   },
   {
     "id": "fi-2822367",
     "name": "gunner",
+    "ar": "رامي",
     "rarity": "rare"
   },
   {
     "id": "fi-4793111",
     "name": "zeus",
+    "ar": "زيوس",
     "rarity": "legendary"
   },
   {
     "id": "fi-4793254",
     "name": "hades",
+    "ar": "هاديس",
     "rarity": "legendary"
   },
   {
     "id": "fi-4793184",
     "name": "poseidon",
+    "ar": "بوسيدون",
     "rarity": "legendary"
   },
   {
     "id": "fi-4793339",
     "name": "athena",
+    "ar": "أثينا",
     "rarity": "rare"
   },
   {
     "id": "fi-4793361",
     "name": "apollo",
+    "ar": "أبولو",
     "rarity": "rare"
   },
   {
     "id": "fi-4793376",
     "name": "artemis",
+    "ar": "أرتميس",
     "rarity": "rare"
   },
   {
     "id": "fi-4793329",
     "name": "aphrodite",
+    "ar": "أفروديت",
     "rarity": "rare"
   },
   {
     "id": "fi-4793319",
     "name": "hera",
+    "ar": "هيرا",
     "rarity": "common"
   },
   {
     "id": "fi-4793062",
     "name": "demeter",
+    "ar": "ديميتر",
     "rarity": "common"
   },
   {
     "id": "fi-4793352",
     "name": "dionysus",
+    "ar": "ديونيسوس",
     "rarity": "common"
   },
   {
     "id": "fi-4793084",
     "name": "hermes",
+    "ar": "هيرميس",
     "rarity": "common"
   },
   {
     "id": "fi-4793056",
     "name": "hephaestus",
+    "ar": "هيفايستوس",
     "rarity": "common"
   },
   {
     "id": "fi-4793069",
     "name": "ares",
+    "ar": "آريس",
     "rarity": "rare"
   },
   {
     "id": "fi-4793099",
     "name": "prometheus",
+    "ar": "بروميثيوس",
     "rarity": "rare"
   },
   {
     "id": "fi-4793088",
     "name": "themis",
+    "ar": "ثيميس",
     "rarity": "common"
   },
   {
     "id": "fi-4793080",
     "name": "nike",
+    "ar": "نايكي",
     "rarity": "common"
   },
   {
     "id": "fi-4793094",
     "name": "titan",
+    "ar": "تيتان",
     "rarity": "rare"
   },
   {
     "id": "fi-4793108",
     "name": "persephone",
+    "ar": "بيرسيفوني",
     "rarity": "common"
   },
   {
     "id": "fi-4793135",
     "name": "perseus",
+    "ar": "بيرسيوس",
     "rarity": "common"
   },
   {
     "id": "fi-4793127",
     "name": "hercules",
+    "ar": "هرقل",
     "rarity": "rare"
   },
   {
     "id": "fi-4793147",
     "name": "atlas",
+    "ar": "أطلس",
     "rarity": "rare"
   },
   {
     "id": "fi-4793166",
     "name": "medusa",
+    "ar": "ميدوسا",
     "rarity": "legendary"
   },
   {
     "id": "fi-4793170",
     "name": "minotaur",
+    "ar": "مينوتور",
     "rarity": "epic"
   },
   {
     "id": "fi-4793190",
     "name": "cyclops",
+    "ar": "سايكلوب",
     "rarity": "epic"
   },
   {
     "id": "fi-4793197",
     "name": "cerberus",
+    "ar": "سيربيروس",
     "rarity": "epic"
   },
   {
     "id": "fi-4793224",
     "name": "centaur",
+    "ar": "قنطور",
     "rarity": "common"
   },
   {
     "id": "fi-4793159",
     "name": "pegasus",
+    "ar": "بيغاسوس",
     "rarity": "epic"
   },
   {
     "id": "fi-4793074",
     "name": "pan",
+    "ar": "بان",
     "rarity": "common"
   },
   {
     "id": "fi-2642207",
     "name": "pirate-captain",
+    "ar": "قبطان القراصنة",
     "rarity": "common"
   },
   {
     "id": "fi-2642159",
     "name": "pirate",
+    "ar": "قرصان",
     "rarity": "common"
   },
   {
     "id": "fi-2642277",
     "name": "pirate-red",
+    "ar": "قرصان أحمر",
     "rarity": "common"
   },
   {
     "id": "fi-2642251",
     "name": "pirate-scarf",
+    "ar": "قرصان بوشاح",
     "rarity": "common"
   },
   {
     "id": "fi-2642260",
     "name": "pirate-beard",
+    "ar": "قرصان ملتحٍ",
     "rarity": "common"
   },
   {
     "id": "fi-2642283",
     "name": "pirate-hat",
+    "ar": "قرصان بقبعة",
     "rarity": "common"
   },
   {
     "id": "fi-2642264",
     "name": "pirate-old",
+    "ar": "قرصان عجوز",
     "rarity": "common"
   },
   {
     "id": "fi-2642236",
     "name": "pirate-young",
+    "ar": "قرصان شاب",
     "rarity": "common"
   },
   {
     "id": "fi-2136584",
     "name": "pirate-classic",
+    "ar": "قرصان كلاسيكي",
     "rarity": "common"
   },
   {
     "id": "fi-3426380",
     "name": "pirate-lady",
+    "ar": "قرصانة",
     "rarity": "common"
   },
   {
     "id": "fi-3426450",
     "name": "pirate-parrot",
+    "ar": "قرصان مع ببغاء",
     "rarity": "common"
   },
   {
     "id": "fi-2136573",
     "name": "witch",
+    "ar": "ساحرة",
     "rarity": "epic"
   },
   {
     "id": "fi-3426285",
     "name": "necromancer",
+    "ar": "مستحضر الأرواح",
     "rarity": "epic"
   },
   {
     "id": "fi-3426038",
     "name": "zombie",
+    "ar": "زومبي",
     "rarity": "common"
   },
   {
     "id": "fi-2136671",
     "name": "zombie-girl",
+    "ar": "فتاة زومبي",
     "rarity": "common"
   },
   {
     "id": "fi-2136653",
     "name": "dracula",
+    "ar": "دراكولا",
     "rarity": "epic"
   },
   {
     "id": "fi-3426041",
     "name": "skeleton",
+    "ar": "هيكل عظمي",
     "rarity": "common"
   },
   {
     "id": "fi-2136655",
     "name": "skeleton-hat",
+    "ar": "هيكل عظمي بقبعة",
     "rarity": "common"
   },
   {
     "id": "fi-2136576",
     "name": "monster",
+    "ar": "وحش",
     "rarity": "common"
   },
   {
     "id": "fi-2136582",
     "name": "nun",
+    "ar": "راهبة",
     "rarity": "common"
   },
   {
     "id": "fi-2136577",
     "name": "reaper",
+    "ar": "حاصد",
     "rarity": "common"
   },
   {
     "id": "fi-2136631",
     "name": "grim-reaper",
+    "ar": "حاصد الأرواح",
     "rarity": "legendary"
   },
   {
     "id": "fi-2136618",
     "name": "mummy",
+    "ar": "مومياء",
     "rarity": "common"
   },
   {
     "id": "fi-2136635",
     "name": "werewolf",
+    "ar": "مستذئب",
     "rarity": "epic"
   },
   {
     "id": "fi-2136643",
     "name": "clown",
+    "ar": "مهرج",
     "rarity": "common"
   },
   {
     "id": "fi-2136664",
     "name": "headless",
+    "ar": "بلا رأس",
     "rarity": "common"
   },
   {
     "id": "fi-2136574",
     "name": "ghost",
+    "ar": "شبح",
     "rarity": "common"
   },
   {
     "id": "fi-2136602",
     "name": "ghost-boo",
+    "ar": "شبح صغير",
     "rarity": "common"
   },
   {
     "id": "fi-1886961",
     "name": "scarecrow",
+    "ar": "فزاعة",
     "rarity": "common"
   },
   {
     "id": "fi-3426280",
     "name": "gladiator",
+    "ar": "مصارع روماني",
     "rarity": "epic"
   },
   {
     "id": "fi-3426206",
     "name": "viking",
+    "ar": "فايكنج",
     "rarity": "epic"
   },
   {
     "id": "fi-1886661",
     "name": "chef",
+    "ar": "طاهٍ",
     "rarity": "common"
   },
   {
     "id": "fi-1566637",
     "name": "police-officer",
+    "ar": "شرطي",
     "rarity": "common"
   },
   {
     "id": "fi-3429440",
     "name": "teacher",
+    "ar": "معلم",
     "rarity": "common"
   },
   {
     "id": "fi-1886902",
     "name": "duck",
+    "ar": "بطة",
     "rarity": "common"
   },
   {
     "id": "fi-1566725",
     "name": "diver",
+    "ar": "غواص",
     "rarity": "common"
   },
   {
     "id": "fi-1886915",
     "name": "farmer",
+    "ar": "مزارع",
     "rarity": "common"
   },
   {
     "id": "fi-1886804",
     "name": "waiter",
+    "ar": "نادل",
     "rarity": "common"
   },
   {
     "id": "fi-1566626",
     "name": "lawyer",
+    "ar": "محامٍ",
     "rarity": "common"
   },
   {
     "id": "fi-1886624",
     "name": "surfer",
+    "ar": "راكب أمواج",
     "rarity": "common"
   },
   {
     "id": "fi-1886626",
     "name": "surfer-girl",
+    "ar": "راكبة أمواج",
     "rarity": "common"
   },
   {
     "id": "fi-3429467",
     "name": "cheerleader",
+    "ar": "مشجعة",
     "rarity": "common"
   },
   {
     "id": "fi-1566531",
     "name": "detective",
+    "ar": "محقق",
     "rarity": "common"
   },
   {
     "id": "fi-1566621",
     "name": "suspect",
+    "ar": "مشتبه به",
     "rarity": "common"
   },
   {
     "id": "fi-1886768",
     "name": "businessman",
+    "ar": "رجل أعمال",
     "rarity": "common"
   },
   {
     "id": "fi-1887034",
     "name": "engineer",
+    "ar": "مهندس",
     "rarity": "common"
   },
   {
     "id": "fi-2968967",
     "name": "doctor",
+    "ar": "طبيب",
     "rarity": "common"
   },
   {
     "id": "fi-2968973",
     "name": "nurse",
+    "ar": "ممرضة",
     "rarity": "common"
   },
   {
     "id": "fi-3426004",
     "name": "gambler",
+    "ar": "مقامر",
     "rarity": "common"
   },
   {
     "id": "fi-1566819",
     "name": "groom",
+    "ar": "عريس",
     "rarity": "common"
   },
   {
     "id": "fi-2267717",
     "name": "call-center",
+    "ar": "موظف اتصالات",
     "rarity": "common"
   },
   {
     "id": "fi-3426548",
     "name": "croupier",
+    "ar": "موزع الورق",
     "rarity": "common"
   },
   {
     "id": "fi-1566568",
     "name": "defendant",
+    "ar": "متهم",
     "rarity": "common"
   },
   {
     "id": "fi-1566649",
     "name": "witness",
+    "ar": "شاهد",
     "rarity": "common"
   }
 ]

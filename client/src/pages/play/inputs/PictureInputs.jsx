@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Undo2 } from 'lucide-react';
 import { RegionImage, pointIn } from '../../../components/RegionImage.jsx';
+import { say } from '../../../lib/i18n.js';
 import { Dock, Hint, SubmitButton, useDraft } from './Dock.jsx';
 
 /** As many markers as there are spots; one tap more moves the oldest marker. */
@@ -14,14 +15,14 @@ export function HotspotInput({ question, onSubmit, draft }) {
   const mark = (point) => setClicks((list) => [...list, point].slice(-needed));
   return (
     <>
-      <Hint>{needed === 1 ? 'Tap the correct spot. Tap again to move your marker.' : `Tap the ${needed} correct spots.`}</Hint>
+      <Hint>{needed === 1 ? say('Tap the correct spot. Tap again to move your marker.') : say('Tap the {count} correct spots.', { count: needed })}</Hint>
       <RegionImage ref={ref} src={question.imageUrl} maxHeight="52vh" className="cursor-crosshair" onClick={(e) => mark(pointIn(ref.current, e))}
-        onMark={mark} aria-label="The picture. The arrow keys move the aim, Enter marks a spot.">
+        onMark={mark} aria-label={say('The picture. The arrow keys move the aim, Enter marks a spot.')}>
         {clicks.map((c, i) => (
           <span key={i} className="anim-pop pointer-events-none absolute -ml-5 -mt-5 grid h-10 w-10 place-items-center rounded-full bg-wrong text-lg font-extrabold ring-4 ring-white" style={{ left: `${c.x}%`, top: `${c.y}%` }}>{i + 1}</span>
         ))}
       </RegionImage>
-      <Dock><SubmitButton disabled={!response} onClick={() => onSubmit(response)}>Submit{needed > 1 && ` (${clicks.length}/${needed})`}</SubmitButton></Dock>
+      <Dock><SubmitButton disabled={!response} onClick={() => onSubmit(response)}>{say('Submit')}{needed > 1 && ` (${clicks.length}/${needed})`}</SubmitButton></Dock>
     </>
   );
 }
@@ -30,6 +31,7 @@ export function HotspotInput({ question, onSubmit, draft }) {
 const COLORS = ['#2b1a45', '#d61f37', '#1667d9', '#23851f', '#f5b400', '#f06a00', '#d6338a', '#7a4a21'];
 const COLOR_NAMES = ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Pink', 'Brown'];
 const SIZES = [2, 5, 10];
+const SIZE_NAMES = ['Thin line', 'Medium line', 'Thick line'];
 const MAX_STROKES = 60;
 const MAX_POINTS = 300;
 const MIN_MOVE = 0.4; // percent; finer detail than a finger can draw only makes the drawing slow to send
@@ -116,12 +118,12 @@ export function DrawingInput({ onSubmit, draft }) {
 
   return (
     <>
-      <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Drawing area"
+      <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label={say('Drawing area')}
         className="mx-auto block aspect-[4/3] w-full cursor-crosshair touch-none rounded-2xl bg-white" style={{ maxWidth: 'calc(46vh * 4 / 3)' }} />
       {/* White in both looks, like the sheet: these are its pens, and the first one is nearly black. */}
       <div className="paper flex justify-between rounded-2xl bg-white p-1">
         {COLORS.map((c, i) => (
-          <button key={c} type="button" onClick={() => setColor(c)} aria-label={COLOR_NAMES[i]} aria-pressed={color === c} className="grid h-11 min-w-0 flex-1 place-items-center rounded-xl">
+          <button key={c} type="button" onClick={() => setColor(c)} aria-label={say(COLOR_NAMES[i])} aria-pressed={color === c} className="grid h-11 min-w-0 flex-1 place-items-center rounded-xl">
             <span className={clsx('h-7 w-7 rounded-full transition-transform', color === c && 'scale-110 ring-[3px] ring-primary ring-offset-2')} style={{ background: c }} />
           </button>
         ))}
@@ -129,17 +131,17 @@ export function DrawingInput({ onSubmit, draft }) {
       <div className="paper flex items-center justify-between rounded-2xl bg-white p-1.5">
         <div className="flex sm:gap-1">
           {SIZES.map((s, i) => (
-            <button key={s} type="button" onClick={() => setSize(s)} aria-label={`${['Thin', 'Medium', 'Thick'][i]} line`} aria-pressed={size === s} className={clsx('btn-icon', size === s && 'bg-primary-soft ring-2 ring-inset ring-primary')}>
+            <button key={s} type="button" onClick={() => setSize(s)} aria-label={say(SIZE_NAMES[i])} aria-pressed={size === s} className={clsx('btn-icon', size === s && 'bg-primary-soft ring-2 ring-inset ring-primary')}>
               <span className="rounded-full" style={{ width: s * 1.6 + 2, height: s * 1.6 + 2, background: color }} />
             </button>
           ))}
         </div>
         <div className="flex">
-          <button type="button" onClick={() => keep(strokes.current.slice(0, -1))} disabled={!count} className="btn-ghost px-1.5 sm:px-3"><Undo2 className="h-5 w-5" aria-hidden />Undo</button>
-          <button type="button" onClick={() => keep([])} disabled={!count} className="btn-ghost px-1.5 sm:px-3">Clear</button>
+          <button type="button" onClick={() => keep(strokes.current.slice(0, -1))} disabled={!count} className="btn-ghost px-1.5 sm:px-3"><Undo2 className="h-5 w-5" aria-hidden />{say('Undo')}</button>
+          <button type="button" onClick={() => keep([])} disabled={!count} className="btn-ghost px-1.5 sm:px-3">{say('Clear')}</button>
         </div>
       </div>
-      {count >= MAX_STROKES && <Hint>Out of ink! Undo something, or submit it as it is.</Hint>}
+      {count >= MAX_STROKES && <Hint>{say('Out of ink! Undo something, or submit it as it is.')}</Hint>}
       <Dock><SubmitButton disabled={!count} onClick={() => onSubmit({ strokes: strokes.current })} /></Dock>
     </>
   );

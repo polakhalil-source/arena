@@ -105,7 +105,7 @@
   @media (max-width: 640px) {
     html.in-room .toasts {
       align-items: flex-start;
-      padding-right: 7.5rem;
+      padding-inline-end: 7.5rem;
     }
   }
   /* Nor the host's buttons on a phone. */
@@ -113,6 +113,10 @@
     html:has(.big-screen) .toasts {
       padding-top: calc(8rem + env(safe-area-inset-top));
     }
+  }
+  /* An empty field that follows its text (dir="auto") would put an Arabic example on the left. */
+  html[dir='rtl'] [dir='auto']:placeholder-shown {
+    direction: rtl;
   }
   /* The stage: drawn once, never scrolled and never animated, so it costs a phone nothing. */
   body::before {
@@ -215,7 +219,7 @@
   }
   /* A yes-or-no setting, on top of an ordinary checkbox. */
   .switch {
-    @apply relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:left-1 before:top-1 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:bg-correct checked:before:translate-x-5 dark:bg-line dark:ring-1 dark:ring-inset dark:ring-line-strong dark:checked:ring-0;
+    @apply relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:start-1 before:top-1 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:bg-correct checked:before:translate-x-5 rtl:checked:before:-translate-x-5 dark:bg-line dark:ring-1 dark:ring-inset dark:ring-line-strong dark:checked:ring-0;
   }
 
   /* An answer: one of six colours. The text is white, and dark on the gold one (.choice-2). */
@@ -324,7 +328,11 @@ html:has(.app-page) { background: theme('colors.page'); }
 .grow-y { transform-origin: bottom; animation: grow-y 0.5s cubic-bezier(0.2, 1.2, 0.3, 1) var(--delay, 0ms) both; }
 .anim-second { animation: second 0.25s ease-out; }
 .waiting-dot { animation: waiting 1.4s ease-in-out infinite; }
+/* In Arabic the page runs the other way, and so do the arrows that mean onward, back and out. Not in a layer:
+ * Tailwind would drop these classes, which only the icon library writes. */
+html[dir='rtl'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-log-out) { transform: scaleX(-1); }
 .countdown-bar { transform-origin: left; animation: drain linear forwards; }
+html[dir='rtl'] .countdown-bar { transform-origin: right; }
 
 /* ---- 2X / 3X intro (CinematicIntro.jsx). --skip moves late arrivals along the timeline. ---- */
 @keyframes intro-out { to { opacity: 0; transform: scale(1.04); } }

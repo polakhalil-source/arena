@@ -1,9 +1,10 @@
 import { useSecondsLeft } from '../hooks/useSecondsLeft.js';
+import { say } from '../lib/i18n.js';
 import { Picture } from './QuestionMedia.jsx';
 
 function AutoAdvance({ startedAt, seconds }) {
   const left = useSecondsLeft(startedAt + seconds * 1000);
-  return <p className="pill tabular-nums">Next in {left}s</p>;
+  return <p className="pill tabular-nums">{say('Next in {left}s', { left })}</p>;
 }
 
 /** An announcement between questions, with the stage to itself. The server moves on by itself if it has a timer. */

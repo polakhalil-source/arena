@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { say } from '../lib/i18n.js';
 
 /* Messages and questions for the user. The browser's own alert(), confirm() and prompt() freeze
  * the page while they are open: timers, sounds and the live connection all stop. */
@@ -18,7 +19,7 @@ export function toast(message, { tone = 'info', Icon, ms = 3500 } = {}) {
   setTimeout(() => dismissToast(id), ms);
 }
 
-export const toastError = (err) => toast(typeof err === 'string' ? err : err?.message || 'Something went wrong. Please try again', { tone: 'error', ms: 4500 });
+export const toastError = (err) => toast(typeof err === 'string' ? err : err?.message || say('Something went wrong. Please try again'), { tone: 'error', ms: 4500 });
 
 export const useDialog = create(() => ({ dialog: null }));
 
@@ -34,8 +35,8 @@ export function closeDialog(result) {
 }
 
 /** Resolves to true or false. */
-export const askConfirm = async (options) => (await open({ kind: 'confirm', confirmLabel: 'OK', ...options })) === true;
+export const askConfirm = async (options) => (await open({ kind: 'confirm', confirmLabel: say('OK'), ...options })) === true;
 /** Resolves to the text, or null if cancelled. */
-export const askText = (options) => open({ kind: 'text', confirmLabel: 'Save', value: '', ...options });
+export const askText = (options) => open({ kind: 'text', confirmLabel: say('Save'), value: '', ...options });
 /** Resolves to the `value` of the chosen action, or null if cancelled. */
 export const askChoice = (options) => open({ kind: 'choice', actions: [], ...options });

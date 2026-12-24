@@ -1,6 +1,7 @@
 import { forwardRef, useState } from 'react';
 import { Crosshair } from 'lucide-react';
 import { useRetry } from '../hooks/useRetry.js';
+import { say } from '../lib/i18n.js';
 
 const STEP = 4; // percent
 const ARROWS = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
@@ -31,7 +32,7 @@ export const RegionImage = forwardRef(function RegionImage({ src, maxHeight = '6
     <div className="text-center">
       {status !== 'ready' && (
         <p role="status" className="hint grid h-40 place-items-center rounded-xl bg-mist p-4">
-          {status === 'loading' ? 'Loading the picture…' : 'The picture could not be loaded.'}
+          {status === 'loading' ? say('Loading the picture…') : say('The picture could not be loaded.')}
         </p>
       )}
       <div ref={ref} className={`relative max-w-full select-none align-top ${status === 'ready' ? 'inline-block' : 'hidden'} ${className}`} {...keys} {...rest}>

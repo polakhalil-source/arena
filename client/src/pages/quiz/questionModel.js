@@ -1,4 +1,5 @@
 // What a question looks like while it is being edited, how it is checked, and what is sent to the server.
+import { say } from '../../lib/i18n.js';
 import { CHOICE_TYPES } from '../../lib/questionTypes.js';
 
 export const TYPE_HELP = {
@@ -21,9 +22,12 @@ const choices = (n, correct) => times(n, (i) => ({ text: '', correct: i < correc
 const newBlank = () => ({ acceptedAnswers: [''] });
 const noSlide = () => ({ text: '', imageUrl: '', autoplayDurationSec: 0 });
 
+/** What the first, second, … category is called until it gets a name. */
+export const categoryName = (index) => say(['Category A', 'Category B', 'Category C', 'Category D', 'Category E'][index]);
+
 const DEFAULTS = {
   mcq: () => ({ choices: choices(4, 1) }),
-  truefalse: () => ({ choices: [{ text: 'True', correct: true }, { text: 'False', correct: false }], timeLimitSec: 15 }),
+  truefalse: () => ({ choices: [{ text: say('True'), correct: true }, { text: say('False'), correct: false }], timeLimitSec: 15 }),
   multi: () => ({ choices: choices(4, 2), timeLimitSec: 25, points: 1500 }),
   poll: () => ({ choices: choices(4, 0), timeLimitSec: 15, points: 500 }),
   typing: () => ({ acceptedAnswers: [''] }),
@@ -32,7 +36,7 @@ const DEFAULTS = {
   fillblank: () => ({ timeLimitSec: 25, points: 1500 }),
   hotspot: () => ({ points: 1500 }),
   classify: () => ({
-    categories: [{ name: 'Category A' }, { name: 'Category B' }],
+    categories: [{ name: categoryName(0) }, { name: categoryName(1) }],
     classifyItems: times(4, (i) => ({ text: '', categoryIdx: i < 2 ? 0 : 1 })), timeLimitSec: 40, points: 2000,
   }),
   draw: () => ({ timeLimitSec: 60 }),
@@ -149,39 +153,39 @@ const filled = (list) => list.filter((text) => text.trim());
 
 /** The first thing wrong with a question, or null. */
 function problemWith(q) {
-  if (q.type === 'slide') return q.slideContent.text.trim() ? null : 'text is required';
-  if (!q.prompt.trim()) return 'the question is empty';
+  if (q.type === 'slide') return q.slideContent.text.trim() ? null : say('text is required');
+  if (!q.prompt.trim()) return say('the question is empty');
   if (CHOICE_TYPES.includes(q.type)) {
     const usable = q.choices.filter((c) => c.text.trim());
-    if (usable.length < 2) return 'needs at least 2 choices';
-    if (q.type !== 'poll' && !usable.some((c) => c.correct)) return 'mark the correct answer';
+    if (usable.length < 2) return say('needs at least 2 choices');
+    if (q.type !== 'poll' && !usable.some((c) => c.correct)) return say('mark the correct answer');
   }
-  if (q.type === 'typing' && !filled(q.acceptedAnswers).length) return 'add at least one accepted answer';
-  if (q.type === 'ordering' && filled(q.items.map((it) => it.text)).length < 2) return 'needs at least 2 items';
-  if (q.type === 'match' && q.pairs.filter((p) => p.left.trim() && p.right.trim()).length < 2) return 'needs at least 2 complete pairs';
+  if (q.type === 'typing' && !filled(q.acceptedAnswers).length) return say('add at least one accepted answer');
+  if (q.type === 'ordering' && filled(q.items.map((it) => it.text)).length < 2) return say('needs at least 2 items');
+  if (q.type === 'match' && q.pairs.filter((p) => p.left.trim() && p.right.trim()).length < 2) return say('needs at least 2 complete pairs');
   if (q.type === 'fillblank') {
-    if (!q.blanks.length) return 'add at least one blank to the sentence';
-    if (q.blanks.length > 6) return 'can have at most 6 blanks';
+    if (!q.blanks.length) return say('add at least one blank to the sentence');
+    if (q.blanks.length > 6) return say('can have at most 6 blanks');
     const missing = q.blanks.findIndex((b) => !filled(b.acceptedAnswers).length);
-    if (missing >= 0) return `add an accepted answer for blank ${missing + 1}`;
+    if (missing >= 0) return say('add an accepted answer for blank {n}', { n: missing + 1 });
   }
   if (q.type === 'hotspot') {
-    if (!q.imageUrl.trim()) return 'needs an image URL';
-    if (!q.hotspots.length) return 'mark at least one correct region on the image';
+    if (!q.imageUrl.trim()) return say('needs an image URL');
+    if (!q.hotspots.length) return say('mark at least one correct region on the image');
   }
   if (q.type === 'classify') {
-    if (filled(q.categories.map((c) => c.name)).length < q.categories.length) return 'give every category a name';
-    if (filled(q.classifyItems.map((it) => it.text)).length < 2) return 'needs at least 2 items';
+    if (filled(q.categories.map((c) => c.name)).length < q.categories.length) return say('give every category a name');
+    if (filled(q.classifyItems.map((it) => it.text)).length < 2) return say('needs at least 2 items');
   }
   return null;
 }
 
 /** { message, index } of the first problem in the quiz, or null when it can be saved. */
 export function findProblem(quiz) {
-  if (!quiz.title.trim()) return { message: 'Give the quiz a title first', index: null };
+  if (!quiz.title.trim()) return { message: say('Give the quiz a title first'), index: null };
   for (const [index, q] of quiz.questions.entries()) {
     const problem = problemWith(q);
-    if (problem) return { message: `${q.type === 'slide' ? 'Slide' : 'Question'} ${index + 1}: ${problem}`, index };
+    if (problem) return { message: say(q.type === 'slide' ? 'Slide {n}: {problem}' : 'Question {n}: {problem}', { n: index + 1, problem }), index };
   }
   return null;
 }

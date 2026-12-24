@@ -9,6 +9,7 @@
  * Accounts have a random id instead of a chosen one; it always maps to the same character.
  * -------------------------------------------------------------------------- */
 import MANIFEST from './avatar-manifest.json';
+import { isArabic } from './i18n.js';
 
 // The colour is used for the frame and for the word itself, there lighter in the dark look.
 export const RARITY = {
@@ -44,6 +45,9 @@ export function rarityOf(id = '') {
 export const AVATARS = [...MANIFEST]
   .sort((x, y) => RARITY[y.rarity].order - RARITY[x.rarity].order);
 
+/** What the character is called, for people who cannot see the picture. */
+export const characterName = ({ name, ar }) => (isArabic() ? ar : name);
+
 /** The portrait for an id. Large ones (256px) are for the few places that show it big. */
 export function avatarUrl(id = '', large = false) {
   const known = RARITY_BY_ID.has(id) ? id : MANIFEST[hash(id) % MANIFEST.length].id;
@@ -54,7 +58,7 @@ export function randomAvatarId(exclude = []) {
   const ex = new Set(exclude);
   const pool = AVATARS.filter((a) => !ex.has(a.id));
   const src = pool.length ? pool : AVATARS;
-  return src[Math.floor(Math.random() * src.length)].id;
+  return oneOf(src).id;
 }
 
 /* ---- Nickname generator ---- */
@@ -63,8 +67,11 @@ const ADJ = ['Swift', 'Brave', 'Sly', 'Mighty', 'Cosmic', 'Turbo', 'Neon', 'Shad
 const NOUN = ['Fox', 'Tiger', 'Falcon', 'Panda', 'Dragon', 'Wolf', 'Ninja', 'Comet', 'Phoenix',
   'Shark', 'Lynx', 'Raptor', 'Viper', 'Hawk', 'Bolt', 'Yeti', 'Otter', 'Griffin', 'Cobra', 'Ace'];
 
+const ADJ_AR = ['سريع', 'شجاع', 'ماكر', 'قوي', 'كوني', 'ذهبي', 'محظوظ', 'ثلجي', 'ناري', 'صامت', 'ملكي', 'غامض', 'لامع', 'مرح', 'ذكي'];
+const NOUN_AR = ['ثعلب', 'نمر', 'صقر', 'باندا', 'تنين', 'ذئب', 'نينجا', 'نيزك', 'أسد', 'قرش', 'فهد', 'نسر', 'برق', 'دب', 'حصان', 'بطل'];
+
+const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
 export function randomNickname() {
-  const a = ADJ[Math.floor(Math.random() * ADJ.length)];
-  const n = NOUN[Math.floor(Math.random() * NOUN.length)];
-  return `${a}${n}${Math.floor(Math.random() * 90 + 10)}`;
+  const n = Math.floor(Math.random() * 90 + 10);
+  return isArabic() ? `${oneOf(NOUN_AR)} ${oneOf(ADJ_AR)} ${n}` : `${oneOf(ADJ)}${oneOf(NOUN)}${n}`;
 }

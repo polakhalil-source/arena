@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { EyeOff } from 'lucide-react';
 import { useRetry } from '../hooks/useRetry.js';
 import { serverNow } from '../lib/clock.js';
+import { say } from '../lib/i18n.js';
 import { music } from '../lib/music.js';
 
 const LONGEST_WAIT_MS = 8000;
@@ -36,10 +37,10 @@ export function QuestionPicture({ question: { type, imageUrl, flashDurationSec }
 
   return (
     <div className={clsx('relative w-full [container-type:size]', className)} style={hug && shape ? { aspectRatio: shape } : undefined}>
-      {hidden ? <p className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-mist p-2 text-center font-semibold text-ink-soft"><EyeOff className="h-8 w-8 flat:h-6 flat:w-6" aria-hidden /><span>Picture hidden<span className="hidden sm:inline flat:hidden">. What do you remember?</span></span></p>
+      {hidden ? <p className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-mist p-2 text-center font-semibold text-ink-soft"><EyeOff className="h-8 w-8 flat:h-6 flat:w-6" aria-hidden /><span>{say('Picture hidden')}<span className="hidden sm:inline flat:hidden">. {say('What do you remember?')}</span></span></p>
         : (
           <>
-            {failed && <p className="hint absolute inset-0 grid place-items-center text-center">The picture could not be loaded.</p>}
+            {failed && <p className="hint absolute inset-0 grid place-items-center text-center">{say('The picture could not be loaded.')}</p>}
             <div className={clsx('absolute inset-0 m-auto transition-opacity duration-200', !shape && 'opacity-0')} style={shape && { width: `min(100cqw, ${shape.toFixed(3)} * 100cqh)`, aspectRatio: shape }}>
               {/* White, for drawings and maps without a background of their own: their lines are usually dark. */}
               <img key={tries} src={imageUrl} alt="" className="h-full w-full rounded-xl bg-white object-contain" onLoad={onLoad} onError={() => setFailed(true)} />
@@ -58,7 +59,7 @@ export function Picture({ src, className, note }) {
   return (
     <>
       <img key={tries} src={src} alt="" className={className} hidden={failed} onLoad={() => setFailed(false)} onError={() => setFailed(true)} />
-      {failed && note && <p className="text-xl font-semibold">The picture could not be loaded.</p>}
+      {failed && note && <p className="text-xl font-semibold">{say('The picture could not be loaded.')}</p>}
     </>
   );
 }
@@ -74,7 +75,7 @@ function Clip({ as: Tag, preload, className, ...rest }) {
   return (
     <>
       <Tag key={tries} controls preload={tries ? 'auto' : preload} className={className} hidden={failed} onLoadedMetadata={() => setFailed(false)} onError={() => setFailed(true)} {...CLIP_EVENTS} {...rest} />
-      {failed && <p className="hint text-center">{Tag === 'audio' ? 'The sound' : 'The video'} could not be loaded.</p>}
+      {failed && <p className="hint text-center">{say(Tag === 'audio' ? 'The sound could not be loaded.' : 'The video could not be loaded.')}</p>}
     </>
   );
 }
