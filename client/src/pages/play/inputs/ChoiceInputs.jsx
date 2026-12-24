@@ -62,7 +62,7 @@ export function MultiChoice({ question, onSubmit, draft }) {
         return (
           <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)} className={clsx(className, on && 'ring-4 ring-white')}>
             {shape}{text}
-            <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-current', !long && 'absolute end-3 top-3', on && 'bg-white text-ink')} aria-hidden>{on && <Check className="h-5 w-5" strokeWidth={4} />}</span>
+            <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-current', !long && 'absolute end-3 top-3', on && 'paper bg-white')} aria-hidden>{on && <Check className="h-5 w-5" strokeWidth={4} />}</span>
           </button>
         );
       }} />

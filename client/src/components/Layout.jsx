@@ -7,9 +7,10 @@ import { api } from '../lib/api.js';
 import { whole } from '../lib/words.js';
 import { useAuthStore } from '../store/auth.js';
 import { Avatar } from './Avatar.jsx';
+import { ThemeButton } from './ThemeButton.jsx';
 
 export const LogoMark = ({ onStage, className = 'h-9 w-9 text-xl' }) => (
-  <span className={clsx('grid shrink-0 place-items-center rounded-xl font-black shadow-edge', onStage ? 'bg-white text-brand' : 'bg-brand text-white', className)} aria-hidden>A</span>
+  <span className={clsx('grid shrink-0 place-items-center rounded-xl font-black shadow-edge', onStage ? 'paper bg-white text-brand' : 'bg-brand text-white', className)} aria-hidden>A</span>
 );
 
 function AccountMenu({ user }) {
@@ -57,7 +58,7 @@ const TABBED = ['/dashboard', '/quizzes']; // in the editor or while setting up 
 
 /** On a phone the pages are one thumb away, at the bottom. */
 const TabBar = () => (
-  <nav aria-label="Pages" className="tab-bar light sticky bottom-0 z-40 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+  <nav aria-label="Pages" className="tab-bar on-surface sticky bottom-0 z-40 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
     {[...PAGES, { to: '/quizzes/new', label: 'Create', Icon: CirclePlus }].map(({ to, label, Icon, end }) => (
       <NavLink key={to} to={to} end={end} className={tab}><Icon className="h-6 w-6" aria-hidden />{label}</NavLink>
     ))}
@@ -65,33 +66,36 @@ const TabBar = () => (
 );
 
 /**
- * Frame of every page outside a running game. `stage`: visitors and players stand on the violet stage;
- * without it, the light pages where quizzes are managed. `minimal` leaves only the logo, for steps that
+ * Frame of every page outside a running game. `stage`: visitors and players stand on the stage;
+ * without it, the pages where quizzes are managed. `minimal` leaves only the logo, for steps that
  * should not be left by accident.
  */
 export function Layout({ children, stage = false, minimal = false }) {
   const user = useAuthStore((s) => s.user);
   const { pathname } = useLocation();
   return (
-    <div className={clsx('flex min-h-dvh flex-col', !stage && 'app-page light bg-page')}>
-      <header className={clsx('relative z-40 pt-[env(safe-area-inset-top)]', !stage && 'border-b border-line bg-white')}>
+    <div className={clsx('flex min-h-dvh flex-col', !stage && 'app-page on-surface bg-page')}>
+      <header className={clsx('relative z-40 pt-[env(safe-area-inset-top)]', !stage && 'border-b border-line bg-surface')}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
-          <Link to={user ? '/dashboard' : '/'} aria-label="Arena" className="flex items-center gap-2 rounded-xl text-2xl font-black tracking-tight">
-            <LogoMark onStage={stage} />Arena
+          <Link to={user ? '/dashboard' : '/'} aria-label="Arena" className="flex min-h-11 items-center gap-2 rounded-xl text-2xl font-black tracking-tight">
+            <LogoMark onStage={stage} />
+            {/* On the narrowest phones the two links beside it need its room. */}
+            <span className={clsx(!minimal && !user && 'hidden [@media(min-width:360px)]:inline')}>Arena</span>
           </Link>
-          {!minimal && (user ? (
-            <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0 sm:gap-1">
+            {!minimal && user && (
               <nav aria-label="Pages" className="hidden gap-1 sm:flex">
                 {PAGES.map(({ to, label }) => <NavLink key={to} to={to} className={topLink}>{label}</NavLink>)}
               </nav>
-              <AccountMenu user={user} />
-            </div>
-          ) : (
-            <nav className="flex items-center gap-1 sm:gap-2">
-              <Link to="/login" className="btn-ghost whitespace-nowrap px-2 sm:px-3">Log in</Link>
-              <Link to="/register" className="btn-secondary whitespace-nowrap px-3 sm:px-4">Sign up</Link>
-            </nav>
-          ))}
+            )}
+            <ThemeButton />
+            {!minimal && (user ? <AccountMenu user={user} /> : (
+              <nav className="flex items-center gap-0 sm:gap-2">
+                <Link to="/login" className="btn-ghost whitespace-nowrap px-2 sm:px-3">Log in</Link>
+                <Link to="/register" className="btn-secondary whitespace-nowrap px-3 sm:px-4">Sign up</Link>
+              </nav>
+            ))}
+          </div>
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>

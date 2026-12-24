@@ -12,7 +12,7 @@ const COUNT = [[3, 1600], [2, 2050], [1, 2500]];
 
 const THEMES = {
   mystery: { bg: '#0a7f86', ray: '#13a3ab', text: 'text-white' },
-  2: { bg: '#ffb300', ray: '#ffd24d', text: 'text-ink' },
+  2: { bg: '#ffb300', ray: '#ffd24d', text: 'paper' },
   3: { bg: '#b5179e', ray: '#d43cbe', text: 'text-white' },
   more: { bg: '#d61f37', ray: '#f04a5f', text: 'text-white' },
 };

@@ -24,7 +24,7 @@ export function Landing() {
           <Link to="/register" className="btn-secondary mt-7 px-6 text-lg">Create your first quiz</Link>
         </div>
       </section>
-      <section className="light bg-white">
+      <section className="on-surface bg-surface">
         <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-x-10 gap-y-7 px-4 py-10 sm:grid-cols-3">
           {FEATURES.map((f, i) => (
             <li key={f.title} className="flex gap-4 sm:flex-col">

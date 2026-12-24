@@ -35,10 +35,10 @@ export const RegionImage = forwardRef(function RegionImage({ src, maxHeight = '6
         </p>
       )}
       <div ref={ref} className={`relative max-w-full select-none align-top ${status === 'ready' ? 'inline-block' : 'hidden'} ${className}`} {...keys} {...rest}>
-        <img key={tries} src={src} alt="" draggable={false} className="block h-auto w-auto max-w-full rounded-xl" style={{ maxHeight }}
+        <img key={tries} src={src} alt="" draggable={false} className="block h-auto w-auto max-w-full rounded-xl bg-white" style={{ maxHeight }}
           onLoad={() => setState({ src, status: 'ready' })} onError={() => setState({ src, status: 'failed' })} />
         {children}
-        {aim && <Crosshair className="pointer-events-none absolute -ml-5 -mt-5 h-10 w-10 rounded-full bg-white p-1 text-ink" style={{ left: `${aim.x}%`, top: `${aim.y}%` }} aria-hidden />}
+        {aim && <Crosshair className="pointer-events-none absolute -ml-5 -mt-5 h-10 w-10 rounded-full bg-white p-1 paper" style={{ left: `${aim.x}%`, top: `${aim.y}%` }} aria-hidden />}
       </div>
     </div>
   );
@@ -51,9 +51,10 @@ export function pointIn(node, e) {
   return { x: percent(e.clientX, box.left, box.width), y: percent(e.clientY, box.top, box.height) };
 }
 
+/** The picture is the same in both looks, and so is the frame on it. The thin white line keeps it visible on a dark picture. */
 export function Region({ region, label, className = 'border-correct bg-correct/25' }) {
   return (
-    <div className={`pointer-events-none absolute rounded border-4 ${className}`} style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}>
+    <div className={`paper pointer-events-none absolute rounded border-4 ring-2 ring-white/80 ${className}`} style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}>
       {label && <span dir="auto" className="absolute right-0 top-0 rounded-bl bg-correct px-1.5 text-sm font-bold text-white">{label}</span>}
     </div>
   );

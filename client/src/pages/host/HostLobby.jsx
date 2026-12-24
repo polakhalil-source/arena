@@ -17,7 +17,8 @@ function JoinCode({ url }) {
   }, [url]);
   return (
     <div className="mx-auto w-fit space-y-2 text-center">
-      <div className="h-48 w-48 sm:h-64 sm:w-64 low:h-52 low:w-52" role="img" aria-label="QR code to join" dangerouslySetInnerHTML={{ __html: svg }} />
+      {/* Cameras need the white edge around it, which a light card has by itself. On an upright tablet it takes its room from the code, or it would reach the PIN. */}
+      <div className="h-48 w-48 bg-white dark:box-content dark:rounded-xl dark:p-5 dark:md:box-border dark:lg:box-content sm:h-64 sm:w-64 low:h-52 low:w-52" role="img" aria-label="QR code to join" dangerouslySetInnerHTML={{ __html: svg }} />
       <p className="flex items-center justify-center gap-1.5 font-bold"><Smartphone className="h-5 w-5" aria-hidden />Scan to join</p>
     </div>
   );
@@ -29,7 +30,7 @@ function TeamCard({ team, members, onDrop, onOpen }) {
     <div onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain'), team.id); }}
-      className={clsx('card overflow-hidden border-0 transition-shadow', over && 'ring-4 ring-gold')}>
+      className={clsx('card overflow-hidden border-0 transition-shadow', over ? 'ring-4 ring-gold' : 'dark:ring-1 dark:ring-line-strong/50')}>
       <div className={clsx('flex items-baseline justify-between gap-3 px-4 py-2.5', textOn(team.color))} style={{ background: team.color }}>
         <h3 className="min-w-0 break-words text-xl font-extrabold">{team.name}</h3>
         <span className="shrink-0 text-sm font-bold">{counted(members.length, 'player')}</span>
@@ -53,7 +54,7 @@ export function HostLobby({ pin, game }) {
 
   return (
     <div className="flex flex-1 flex-col gap-6 low:gap-4">
-      <section className="card grid grid-cols-1 items-center gap-6 border-0 p-6 text-center shadow-float md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:p-8 md:text-start low:p-6">
+      <section className="card grid grid-cols-1 items-center gap-6 border-0 p-6 text-center shadow-float dark:ring-1 dark:ring-line-strong/50 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:p-8 md:text-start low:p-6">
         <div className="min-w-0">
           <p className="text-lg font-semibold sm:text-2xl xl:text-4xl">Join at <span className="break-words font-extrabold">{window.location.host}/join</span></p>
           <p className="mt-4 font-bold text-ink-soft sm:text-lg">Game PIN</p>

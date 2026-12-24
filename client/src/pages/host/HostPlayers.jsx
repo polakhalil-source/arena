@@ -48,7 +48,7 @@ export function PlayersPanel({ game, onClose }) {
   const openPlayer = usePlayerActions(game);
   return (
     <Modal sheet label="Players" onClose={onClose} className="sm:max-w-2xl">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-white p-4">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-extrabold">Players ({participants.length})</h2>
           <p className="hint">Tap a player to rename or remove them.</p>

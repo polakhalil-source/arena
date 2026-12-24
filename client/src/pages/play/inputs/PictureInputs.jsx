@@ -118,14 +118,15 @@ export function DrawingInput({ onSubmit, draft }) {
     <>
       <canvas ref={canvasRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Drawing area"
         className="mx-auto block aspect-[4/3] w-full cursor-crosshair touch-none rounded-2xl bg-white" style={{ maxWidth: 'calc(46vh * 4 / 3)' }} />
-      <div className="light flex justify-between rounded-2xl bg-white p-1">
+      {/* White in both looks, like the sheet: these are its pens, and the first one is nearly black. */}
+      <div className="paper flex justify-between rounded-2xl bg-white p-1">
         {COLORS.map((c, i) => (
           <button key={c} type="button" onClick={() => setColor(c)} aria-label={COLOR_NAMES[i]} aria-pressed={color === c} className="grid h-11 min-w-0 flex-1 place-items-center rounded-xl">
             <span className={clsx('h-7 w-7 rounded-full transition-transform', color === c && 'scale-110 ring-[3px] ring-primary ring-offset-2')} style={{ background: c }} />
           </button>
         ))}
       </div>
-      <div className="light flex items-center justify-between rounded-2xl bg-white p-1.5">
+      <div className="paper flex items-center justify-between rounded-2xl bg-white p-1.5">
         <div className="flex sm:gap-1">
           {SIZES.map((s, i) => (
             <button key={s} type="button" onClick={() => setSize(s)} aria-label={`${['Thin', 'Medium', 'Thick'][i]} line`} aria-pressed={size === s} className={clsx('btn-icon', size === s && 'bg-primary-soft ring-2 ring-inset ring-primary')}>

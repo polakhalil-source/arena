@@ -187,7 +187,7 @@ export function PlayerReveal({ game }) {
         <div className="flex flex-wrap justify-center gap-2">
           {question?.multiplier > 1 && <span className="pill">{question.roundType === 'mystery' && <Dices className="h-4 w-4" aria-hidden />}{question.multiplier}X points</span>}
           {reveal.doubled && <span className="pill"><Dices className="h-4 w-4" aria-hidden />Double or Nothing: {reveal.pointsEarned > 0 ? 'twice the points' : 'no points'}</span>}
-          {reveal.isFastest && <span className="pill !bg-gold text-ink"><Zap className="h-4 w-4" aria-hidden />Fastest correct answer!</span>}
+          {reveal.isFastest && <span className="pill paper !bg-gold"><Zap className="h-4 w-4" aria-hidden />Fastest correct answer!</span>}
         </div>
       )}
       <div className="anim-rise card divide-y divide-line" style={{ '--delay': '100ms' }}>
@@ -226,8 +226,8 @@ export function PlayerFinal({ game }) {
   const Icon = iWon ? Trophy : Flag;
   return (
     <div className="space-y-4 text-center">
-      <div className={clsx('anim-pop space-y-4 rounded-3xl px-2 py-8 flat:space-y-2 flat:py-3', iWon && 'light bg-gold shadow-float')}>
-        <span className={clsx('mx-auto grid h-28 w-28 place-items-center rounded-full bg-white flat:h-16 flat:w-16', iWon ? 'text-partly' : 'text-brand')}><Icon className="h-16 w-16 flat:h-10 flat:w-10" strokeWidth={2.25} aria-hidden /></span>
+      <div className={clsx('anim-pop space-y-4 rounded-3xl px-2 py-8 flat:space-y-2 flat:py-3', iWon && 'paper bg-gold shadow-float')}>
+        <span className={clsx('mx-auto grid h-28 w-28 place-items-center rounded-full bg-white paper flat:h-16 flat:w-16', iWon ? 'text-partly' : 'text-brand')}><Icon className="h-16 w-16 flat:h-10 flat:w-10" strokeWidth={2.25} aria-hidden /></span>
         <h1 className="text-balance text-5xl font-black tracking-tight">{iWon ? 'YOU WON!' : 'Game Over!'}</h1>
         <Winners champions={championsOf(game)} teamMode={room.teamMode} iWon={iWon} />
       </div>

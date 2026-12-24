@@ -14,7 +14,7 @@ export function RankRow({ rows, row, mine, className, children, ...rest }) {
   const place = placeOf(rows, row.score);
   const first = place === 1 && row.score > 0;
   return (
-    <li className={clsx('flex items-center gap-3 rounded-xl px-3 font-bold', first ? 'bg-gold' : 'bg-mist', mine && 'ring-2 ring-inset ring-primary', className)} {...rest}>
+    <li className={clsx('flex items-center gap-3 rounded-xl px-3 font-bold', first ? 'paper bg-gold' : 'bg-mist', mine && 'ring-2 ring-inset ring-primary', className)} {...rest}>
       <span className="grid h-7 w-6 shrink-0 place-items-center font-black tabular-nums">{first ? <Crown className="h-6 w-6" role="img" aria-label="1" /> : place}</span>
       {children}
     </li>

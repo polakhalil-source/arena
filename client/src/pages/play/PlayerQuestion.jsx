@@ -19,7 +19,7 @@ const INPUTS = {
   ordering: OrderingInput, match: MatchInput, classify: ClassifyInput, hotspot: HotspotInput, draw: DrawingInput,
 };
 
-/** The question on its white board. A sentence with blanks brings a board of its own (FillBlankInput). */
+/** The question on its board. A sentence with blanks brings a board of its own (FillBlankInput). */
 function Prompt({ question, opensAt }) {
   const [large, setLarge] = useState(false);
   const { prompt, type, imageUrl, audioUrl, videoUrl } = question;
@@ -36,7 +36,7 @@ function Prompt({ question, opensAt }) {
         <QuestionPicture question={question} opensAt={opensAt} hug={large} className={beside ? 'h-28 short:h-24 sm:h-[26vh] flat:h-20' : foldable ? 'max-h-[40vh] sm:h-[26vh] flat:h-[60vh] flat:max-h-none' : 'h-[26vh] short:h-[22vh]'}>
           {foldable && (
             <button type="button" onClick={() => setLarge(!large)} aria-label={large ? 'Make the picture smaller' : 'Make the picture larger'} className="absolute inset-0 grid place-items-end rounded-xl p-1 sm:hidden flat:grid">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white"><Size className="h-4 w-4" aria-hidden /></span>
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-raised"><Size className="h-4 w-4" aria-hidden /></span>
             </button>
           )}
         </QuestionPicture>
@@ -60,7 +60,7 @@ function Answered({ question, answer }) {
   const Icon = answer.sent ? Lock : online ? Send : WifiOff;
   return (
     <div className="anim-pop my-auto space-y-4 py-6 text-center" role="status">
-      <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white text-brand"><Icon className="h-11 w-11" strokeWidth={2.5} aria-hidden /></span>
+      <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white paper text-brand"><Icon className="h-11 w-11" strokeWidth={2.5} aria-hidden /></span>
       <h1 className="text-balance text-4xl font-black tracking-tight">{answer.sent ? 'Answer locked in' : online ? 'Sending your answer…' : 'Saved on your phone'}</h1>
       {text && <p dir="auto" className="card mx-auto w-fit max-w-full break-words px-5 py-3 text-xl font-bold">{text}</p>}
       <p className="text-lg font-semibold">{answer.sent || online ? 'Hang tight, waiting for the results.' : 'It will be sent the moment you are back online.'}</p>
@@ -76,7 +76,7 @@ function Frozen({ frozen }) {
       <Snowflake className="h-24 w-24" aria-hidden />
       <p className="text-5xl font-black tracking-tight">Frozen!</p>
       {frozen.from && <p className="text-xl font-bold">by <bdi>{frozen.from}</bdi></p>}
-      <p className="grid h-20 w-20 place-items-center rounded-full bg-white text-4xl font-black tabular-nums text-ink">{seconds}</p>
+      <p className="grid h-20 w-20 place-items-center rounded-full bg-white text-4xl font-black tabular-nums paper">{seconds}</p>
     </div>
   );
 }

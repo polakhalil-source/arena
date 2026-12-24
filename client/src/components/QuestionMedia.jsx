@@ -41,7 +41,8 @@ export function QuestionPicture({ question: { type, imageUrl, flashDurationSec }
           <>
             {failed && <p className="hint absolute inset-0 grid place-items-center text-center">The picture could not be loaded.</p>}
             <div className={clsx('absolute inset-0 m-auto transition-opacity duration-200', !shape && 'opacity-0')} style={shape && { width: `min(100cqw, ${shape.toFixed(3)} * 100cqh)`, aspectRatio: shape }}>
-              <img key={tries} src={imageUrl} alt="" className="h-full w-full rounded-xl object-contain" onLoad={onLoad} onError={() => setFailed(true)} />
+              {/* White, for drawings and maps without a background of their own: their lines are usually dark. */}
+              <img key={tries} src={imageUrl} alt="" className="h-full w-full rounded-xl bg-white object-contain" onLoad={onLoad} onError={() => setFailed(true)} />
               {shape && children}
             </div>
           </>

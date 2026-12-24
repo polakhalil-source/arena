@@ -19,9 +19,10 @@ export function Modal({ label, labelledBy, sheet = false, onClose, className, ch
     return () => node.close();
   }, []);
   return (
+    // The backdrop has fixed colours: older browsers do not hand it the variables of the look.
     <dialog ref={ref} aria-label={label} aria-labelledby={labelledBy} onClose={onClose}
       onPointerDown={(e) => { pressed.current = e.target; }} onClick={(e) => { if (e.target === ref.current && pressed.current === ref.current) onClose(); }}
-      className={clsx('card fixed inset-0 z-[110] m-auto h-fit max-h-[80vh] overflow-y-auto overscroll-contain border-0 p-0 shadow-float backdrop:bg-ink/70',
+      className={clsx('card fixed inset-0 z-[110] m-auto h-fit max-h-[80vh] overflow-y-auto overscroll-contain border-0 p-0 shadow-float backdrop:bg-[#2b1a45]/70 dark:backdrop:bg-black/60',
         sheet ? 'anim-rise mb-0 w-full max-w-none rounded-b-none sm:mb-auto sm:rounded-b-2xl' : 'anim-pop w-[calc(100%-2rem)]', className)}>
       {children}
     </dialog>

@@ -6,14 +6,84 @@
 @tailwind utilities;
 
 @layer base {
+  /* The two looks, as red, green and blue. lib/theme.js sets [data-theme].
+     What stays bright in the dark look as well (.paper, .choice-2) keeps the light values, and so does everything on it. */
+  :root,
+  .paper,
+  .choice-2 {
+    --page: 244 241 250;
+    --surface: 255 255 255;
+    --raised: 255 255 255;
+    --mist: 241 237 248;
+    --line: 220 211 234;
+    --line-strong: 139 127 160;
+    --ink: 43 26 69;
+    --ink-soft: 101 89 122;
+    --brand: 74 26 158;
+    --brand-tone: 74 26 158;
+    --brand-soft: 237 230 250;
+    --primary: 22 103 217;
+    --primary-tone: 22 103 217;
+    --primary-soft: 227 238 252;
+    --correct: 26 112 30;
+    --correct-tone: 26 112 30;
+    --correct-soft: 225 244 224;
+    --wrong: 200 30 53;
+    --wrong-tone: 200 30 53;
+    --wrong-soft: 253 231 234;
+    --gold-soft: 255 243 207;
+    --tile-0: 214 31 55;
+    --tile-1: 22 103 217;
+    --tile-2: 199 119 0;
+    --tile-3: 35 133 31;
+    --tile-4: 10 127 134;
+    --tile-5: 181 23 158;
+  }
   :root {
-    --stage: theme('colors.brand.DEFAULT');
+    color-scheme: light;
+    --stage-plain: #4a1a9e;
+    --shapes: 1;
+    --stage: var(--stage-plain);
     --focus: #fff;
   }
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --stage-plain: #1a0e31;
+    --shapes: 0.25; /* or a card would not stand out from them */
+    --page: 19 11 36;
+    --surface: 40 28 66;
+    --raised: 62 47 96;
+    --mist: 51 38 82;
+    --line: 74 58 110;
+    --line-strong: 146 132 176;
+    --ink: 244 240 251;
+    --ink-soft: 192 180 214;
+    --brand: 91 43 184;
+    --brand-tone: 201 176 255;
+    --brand-soft: 60 41 102;
+    --primary-tone: 142 187 255;
+    --primary-soft: 29 53 96;
+    --correct: 35 133 31;
+    --correct-tone: 127 220 131;
+    --correct-soft: 26 63 34;
+    --wrong: 211 36 60;
+    --wrong-tone: 255 159 171;
+    --wrong-soft: 77 24 38;
+    --gold-soft: 74 58 16;
+    --tile-0: 255 122 137;
+    --tile-1: 125 178 255;
+    --tile-2: 255 194 26;
+    --tile-3: 111 208 106;
+    --tile-4: 76 202 210;
+    --tile-5: 242 133 227;
+  }
   /* The whole room turns with the result (useTone in PlayRoom.jsx). */
-  [data-tone='correct'] { --stage: theme('colors.correct.DEFAULT'); }
-  [data-tone='wrong'] { --stage: theme('colors.wrong.DEFAULT'); }
-  [data-tone='partly'] { --stage: theme('colors.partly.DEFAULT'); }
+  [data-tone='correct'] { --stage: #1a701e; }
+  [data-tone='wrong'] { --stage: #c81e35; }
+  [data-tone='partly'] { --stage: theme('colors.partly'); }
+  [data-theme='dark'][data-tone='correct'] { --stage: #0f4a16; }
+  [data-theme='dark'][data-tone='wrong'] { --stage: #7a1022; }
+  [data-theme='dark'][data-tone='partly'] { --stage: #5e3300; }
 
   html {
     -webkit-text-size-adjust: 100%;
@@ -51,12 +121,20 @@
     inset: 0;
     z-index: -1;
     background: url('./assets/stage-top.svg') right -12vmin top -14vmin / max(68vmin, 24rem) no-repeat,
-      url('./assets/stage-bottom.svg') left -6vmin bottom -6vmin / max(92vmin, 30rem) no-repeat,
-      var(--stage);
+      url('./assets/stage-bottom.svg') left -6vmin bottom -6vmin / max(92vmin, 30rem) no-repeat;
+    opacity: var(--shapes);
   }
   /* A bar that stays at the top of the stage hides what scrolls below it without showing an edge of its own. */
   .stage-bar {
-    background: url('./assets/stage-top.svg') right -12vmin top -14vmin / max(68vmin, 24rem) no-repeat, var(--stage);
+    background: var(--stage);
+  }
+  .stage-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('./assets/stage-top.svg') right -12vmin top -14vmin / max(68vmin, 24rem) no-repeat;
+    opacity: var(--shapes);
   }
   body {
     min-height: 100vh;
@@ -80,13 +158,13 @@
 }
 
 @layer components {
-  /* Everything on a white surface: dark text, and a focus ring that shows on white. */
-  .light {
-    --focus: theme('colors.primary.DEFAULT');
+  /* Everything on a surface: its text, and a focus ring that shows there. */
+  .on-surface {
+    --focus: theme('textColor.primary');
     @apply text-ink;
   }
   .card {
-    @apply light rounded-2xl border border-line bg-white;
+    @apply on-surface rounded-2xl border border-line bg-surface;
   }
 
   .btn {
@@ -99,7 +177,7 @@
     @apply btn bg-primary text-white;
   }
   .btn-secondary {
-    @apply btn bg-white text-ink ring-1 ring-inset ring-line;
+    @apply btn bg-raised text-ink ring-1 ring-inset ring-line;
   }
   .btn-danger {
     @apply btn bg-wrong text-white;
@@ -121,7 +199,7 @@
   }
 
   .input {
-    @apply min-h-11 w-full rounded-xl border border-line-strong bg-white px-4 py-2.5 text-base text-ink placeholder-ink-soft transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+    @apply min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder-ink-soft transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
   }
   .label {
     @apply mb-1.5 block text-sm font-bold;
@@ -137,34 +215,42 @@
   }
   /* A yes-or-no setting, on top of an ordinary checkbox. */
   .switch {
-    @apply relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:left-1 before:top-1 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:bg-correct checked:before:translate-x-5;
+    @apply relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:left-1 before:top-1 before:h-5 before:w-5 before:rounded-full before:bg-white before:transition-transform checked:bg-correct checked:before:translate-x-5 dark:bg-line dark:ring-1 dark:ring-inset dark:ring-line-strong dark:checked:ring-0;
   }
 
   /* An answer: one of six colours. The text is white, and dark on the gold one (.choice-2). */
   .tile {
     @apply rounded-xl text-[1.1875rem] font-bold leading-snug text-white shadow-edge;
   }
+  /* White or gold in both looks: dark text, and the light values at the top of this file. */
+  .paper {
+    @apply on-surface;
+  }
 }
 
 /* The six answer colours. Each goes with its own shape (Shape.jsx), so colour is never the only difference. */
 .choice-0 { background: theme('colors.tile.0'); }
 .choice-1 { background: theme('colors.tile.1'); }
-.choice-2 { background: theme('colors.gold.DEFAULT'); color: theme('colors.ink.DEFAULT'); }
+.choice-2 { background: theme('colors.tile.2'); color: theme('colors.ink.DEFAULT'); }
 .choice-3 { background: theme('colors.tile.3'); }
 .choice-4 { background: theme('colors.tile.4'); }
 .choice-5 { background: theme('colors.tile.5'); }
-/* The same colours for a shape on a white board. */
-.choice-ink-0 { color: theme('colors.tile.0'); }
-.choice-ink-1 { color: theme('colors.tile.1'); }
-.choice-ink-2 { color: theme('colors.tile.2'); }
-.choice-ink-3 { color: theme('colors.tile.3'); }
-.choice-ink-4 { color: theme('colors.tile.4'); }
-.choice-ink-5 { color: theme('colors.tile.5'); }
+/* The same colours for a shape on a board. */
+.choice-ink-0 { color: theme('textColor.tile.0'); }
+.choice-ink-1 { color: theme('textColor.tile.1'); }
+.choice-ink-2 { color: theme('textColor.tile.2'); }
+.choice-ink-3 { color: theme('textColor.tile.3'); }
+.choice-ink-4 { color: theme('textColor.tile.4'); }
+.choice-ink-5 { color: theme('textColor.tile.5'); }
 
 /* The icons' own size is in pixels, which would not grow along on the big screen. Any size class wins over this one. */
 :where(.lucide) { width: 1.5rem; height: 1.5rem; }
 
-/* Light pages also show no violet when they are pulled past their end. */
+/* While the look changes (lib/theme.js), everything does so at once: bars that fade would lag behind the page. */
+[data-switching] *,
+[data-switching] ::before { transition: none !important; }
+
+/* Pages outside a game show no violet either when they are pulled past their end. */
 html:has(.app-page) { background: theme('colors.page'); }
 
 /* On a laptop or projector: only as many players as fit without scrolling. */

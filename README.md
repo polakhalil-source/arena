@@ -17,6 +17,7 @@ MongoDB, Express, React, Node.js, Socket.IO, Tailwind and Vite, in one repositor
   remove a player, end the game at any moment.
 - **Arabic and English side by side:** every question is laid out in its own reading direction, and typed Arabic
   is accepted however a phone keyboard writes it (hamzas, final ya, ta marbuta, diacritics, Arabic digits).
+- **A light and a dark look.** The device decides, until somebody presses the button at the top.
 - **Players need no account.** A PIN or the QR code, a name and one of 102 characters is enough. With an account
   they also collect XP, levels and coins.
 
@@ -116,7 +117,9 @@ client/src
   pages/                  Landing, Login, Register, Dashboard; quiz/, host/, play/
   components/             what the pages share
   lib/                    connection, clock, seat, sound, characters, direction
-  index.css               surfaces, buttons, answer colours, motion; the colours themselves are in tailwind.config.js
+  index.css               the colours of both looks, surfaces, buttons, answer colours, motion
+client/tailwind.config.js names those colours, and holds the ones that never change
+client/public/theme.js    picks the light or the dark look before the first paint
 ```
 
 ## HTTP API

@@ -37,7 +37,7 @@ function Choices({ question, onPatch }) {
         {choices.map((c, i) => {
           const look = lookOf(type, i);
           return (
-            <div key={i} className={clsx('flex items-stretch overflow-hidden rounded-xl border bg-white transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30', c.correct && !poll ? 'border-correct' : 'border-line-strong')}>
+            <div key={i} className={clsx('flex items-stretch overflow-hidden rounded-xl border bg-surface transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30', c.correct && !poll ? 'border-correct' : 'border-line-strong')}>
               <span className={`choice-${look} grid w-11 shrink-0 place-items-center text-white`}><Shape index={look} /></span>
               <input dir="auto" value={c.text} onChange={(e) => onPatch({ choices: replaceAt(choices, i, { text: e.target.value }) })} maxLength={200} placeholder={`Choice ${i + 1}`} aria-label={`Choice ${i + 1}`}
                 className="min-h-14 w-full min-w-0 bg-transparent px-3 text-lg font-bold placeholder-ink-soft focus:outline-none" />

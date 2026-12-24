@@ -12,7 +12,7 @@ const TONES = {
 function Toast({ id, message, tone, Icon = TONES[tone].Icon }) {
   return (
     <button type="button" onClick={() => dismissToast(id)}
-      className="anim-drop card pointer-events-auto flex min-h-12 max-w-sm items-center gap-3 px-4 py-3 text-start font-bold leading-snug shadow-float">
+      className="anim-drop card pointer-events-auto flex min-h-12 max-w-sm items-center gap-3 px-4 py-3 text-start font-bold leading-snug shadow-float dark:border-line-strong dark:bg-raised">
       {Icon && <Icon className={`h-6 w-6 shrink-0 ${TONES[tone].color}`} aria-hidden />}
       <span className="min-w-0 break-words">{message}</span>
     </button>

@@ -25,7 +25,7 @@ function RunningGame() {
   }, []);
   if (!game) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gold p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 paper rounded-2xl bg-gold p-5">
       <div className="min-w-0">
         <h2 className="text-xl font-extrabold">You have a game open</h2>
         <p className="truncate font-semibold">PIN {game.pin} · <bdi>{game.title}</bdi></p>
@@ -62,7 +62,7 @@ export function Dashboard() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-8">
           <section className="rounded-2xl bg-brand p-5 text-white [--focus:#fff] lg:col-start-2 lg:row-start-1">
             <h2 className="mb-3 text-xl font-extrabold">Join a game</h2>
-            <PinForm className="lg:flex-col" button="btn-secondary" />
+            <PinForm className="lg:flex-col" button="btn-secondary paper [--focus:theme(colors.white)]" />
           </section>
 
           <section className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">

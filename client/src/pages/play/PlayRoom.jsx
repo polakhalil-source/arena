@@ -8,9 +8,11 @@ import { EmoteBar, Reactions } from '../../components/Reactions.jsx';
 import { Connecting, ConnectionBanner, MuteButton } from '../../components/RoomStatus.jsx';
 import { SlideDisplay } from '../../components/SlideDisplay.jsx';
 import { MessageScreen } from '../../components/Status.jsx';
+import { ThemeButton } from '../../components/ThemeButton.jsx';
 import { TeamPill } from '../../components/Team.jsx';
 import { useRoomAudio } from '../../hooks/useRoomAudio.js';
 import { useWakeLock } from '../../hooks/useWakeLock.js';
+import { paintBrowserBar } from '../../lib/theme.js';
 import { PlayerLobby } from './PlayerLobby.jsx';
 import { PlayerQuestion } from './PlayerQuestion.jsx';
 import { PlayerFinal, PlayerReveal, spoken, toneOf } from './PlayerResults.jsx';
@@ -30,18 +32,16 @@ function Outside({ phase, error, pin }) {
   );
 }
 
-/** Turns the whole room green or red with a result, down to the bar of the browser. */
+/** Turns the whole room green, red or brown (partly right) with a result, down to the bar of the browser. */
 function useTone(tone) {
   useEffect(() => {
     if (!tone) return undefined;
     const root = document.documentElement;
-    const bar = document.querySelector('meta[name="theme-color"]');
-    const before = bar.content;
     root.dataset.tone = tone;
-    bar.content = getComputedStyle(root).getPropertyValue('--stage').trim();
+    paintBrowserBar();
     return () => {
       delete root.dataset.tone;
-      bar.content = before;
+      paintBrowserBar();
     };
   }, [tone]);
 }
@@ -72,8 +72,8 @@ export function PlayRoom() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <p className="sr-only" role="status">{spoken(game, answering)}</p>
-      {/* What was violet until now fades away in front of the new colour. */}
-      {tone && <div className="anim-clear fixed inset-0 z-[-1] bg-brand" aria-hidden />}
+      {/* The plain colour of the room fades away in front of the new one. */}
+      {tone && <div className="anim-clear fixed inset-0 z-[-1] bg-stage-plain" aria-hidden />}
       <div className="stage-bar sticky top-0 z-40 transition-colors duration-300">
         <ConnectionBanner />
         <header className="pt-safe mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pb-2 short:pb-1">
@@ -83,6 +83,7 @@ export function PlayRoom() {
           {team && phase !== 'lobby' && <TeamPill team={team} className={clsx('max-w-[40%] shrink-0 truncate', answering && 'flat:hidden')} />}
           <span className="flex-1" />
           {answering && <CountdownNumber startedAt={startedAt} limitSec={limitSec} className="h-12 min-w-12 px-1 text-2xl short:h-11 short:min-w-11" />}
+          {!answering && <ThemeButton />}
           <MuteButton />
         </header>
         {answering && <div className="mx-auto max-w-2xl px-4 pb-3 short:pb-2"><CountdownBar startedAt={startedAt} limitSec={limitSec} /></div>}
@@ -98,7 +99,7 @@ export function PlayRoom() {
         {answering && <PlayerQuestion key={question.index} game={game} />}
         {phase === 'reveal' && <PlayerReveal game={game} />}
         {phase === 'finished' && <PlayerFinal game={game} />}
-        {/* The page fades out behind the bar: white on a white card, it would have no edge. */}
+        {/* The page fades out behind the bar: on a card of its own colour it would have no edge. */}
         {!(answering && !answer) && <div className="pb-safe pointer-events-none sticky bottom-0 z-30 mx-[calc(50%-50vw)] mt-auto bg-stage px-4 pt-8 transition-colors duration-300 [mask-image:linear-gradient(transparent,#000_2rem)]"><EmoteBar onReact={game.react} /></div>}
       </div>
     </div>

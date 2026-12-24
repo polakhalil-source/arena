@@ -13,7 +13,7 @@ const deadlineOf = ({ startedAt, limitSec }) => startedAt + limitSec * 1000;
 export function CountdownNumber({ className, ...question }) {
   const seconds = useSecondsLeft(deadlineOf(question));
   return (
-    <span role="timer" className={clsx('grid shrink-0 place-items-center rounded-full font-black tabular-nums', seconds <= URGENT_FROM ? 'bg-wrong text-white' : 'bg-white text-ink', className)}>
+    <span role="timer" className={clsx('grid shrink-0 place-items-center rounded-full font-black tabular-nums', seconds <= URGENT_FROM ? 'bg-wrong text-white' : 'paper bg-white', className)}>
       <span key={seconds} className={clsx('anim-second', seconds > 99 && 'text-[0.7em]')}>{seconds}</span>
     </span>
   );

@@ -25,7 +25,7 @@ const Onward = () => <ArrowRight className="h-5 w-5" aria-hidden />;
 
 /** Back and onward, always within reach of the thumb however long the page above them is. */
 const StepButtons = ({ error, onBack, onNext, busy, disabled, children }) => (
-  <div className="light pb-safe sticky bottom-0 -mx-4 space-y-3 rounded-t-2xl bg-white px-4 pt-3 sm:mx-0">
+  <div className="on-surface pb-safe sticky bottom-0 -mx-4 space-y-3 rounded-t-2xl bg-surface px-4 pt-3 sm:mx-0">
     <ErrorText>{error}</ErrorText>
     <div className="flex gap-2">
       <button type="button" onClick={onBack} className="btn-secondary flex-1">Back</button>
@@ -39,11 +39,11 @@ function TeamGrid({ teams, counts, selectedId, onPick }) {
     <div className="grid grid-cols-2 gap-3">
       {teams.map((t) => (
         <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={selectedId === t.id}
-          className={clsx('tile flex min-h-24 flex-col justify-between gap-2 p-4 text-start transition active:scale-[0.97]', textOn(t.color), selectedId === t.id && 'ring-4 ring-white')} style={{ background: t.color }}>
+          className={clsx('tile [--focus:theme(colors.white)] flex min-h-24 flex-col justify-between gap-2 p-4 text-start transition active:scale-[0.97]', textOn(t.color), selectedId === t.id && 'ring-4 ring-white')} style={{ background: t.color }}>
           <span className="w-full break-words text-xl font-extrabold">{t.name}</span>
           <span className="flex min-h-7 w-full items-center justify-between gap-2 text-sm">
             {counted(counts[t.id] || 0, 'player')}
-            {selectedId === t.id && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ink"><Check className="h-5 w-5" strokeWidth={3} aria-hidden /></span>}
+            {selectedId === t.id && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white paper"><Check className="h-5 w-5" strokeWidth={3} aria-hidden /></span>}
           </span>
         </button>
       ))}
@@ -254,14 +254,14 @@ function AvatarStep({ nickname, avatarId, taken, error, busy, onPick, onBack, on
           <Avatar avatarId={avatarId} size={80} />
           <div className="min-w-0 flex-1">
             <h1 dir="auto" className="truncate text-left text-2xl font-extrabold">{nickname}</h1>
-            <p className="font-bold" style={{ color: rarity.color }}>{rarity.label}</p>
+            <p className="font-bold [color:var(--rarity)] dark:[color:color-mix(in_srgb,var(--rarity)_50%,white)]" style={{ '--rarity': rarity.color }}>{rarity.label}</p>
           </div>
           <button type="button" onClick={() => onPick(randomAvatarId([...taken]))} className="btn-secondary w-14 shrink-0 self-stretch px-0" aria-label="Random avatar"><Dices className="h-6 w-6" aria-hidden /></button>
         </div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
           {['all', ...Object.keys(RARITY)].map((r) => (
             <button key={r} type="button" onClick={() => setFilter(r)} aria-pressed={filter === r}
-              className={clsx('min-h-11 shrink-0 rounded-full px-4 text-sm font-bold transition-colors', filter === r ? 'bg-white text-ink' : 'bg-white/15 hover:bg-white/25')}>
+              className={clsx('min-h-11 shrink-0 rounded-full px-4 text-sm font-bold transition-colors', filter === r ? 'paper bg-white [--focus:theme(colors.white)]' : 'bg-white/15 hover:bg-white/25')}>
               {r === 'all' ? 'All' : RARITY[r].label}
             </button>
           ))}

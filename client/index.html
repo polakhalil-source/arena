@@ -15,9 +15,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Arena" />
+    <script src="/theme.js"></script>
     <style>
       /* Shown until the app has loaded, so a slow connection never means a blank white page. */
       html { background: #4a1a9e; }
+      html:where([data-theme='dark']) { background: #1a0e31; } /* :where, so that index.css still has the last word */
       .boot { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; font: 800 20px system-ui, sans-serif; color: #fff; }
       .boot b { width: 64px; height: 64px; display: grid; place-content: center; border-radius: 16px; background: #fff; color: #4a1a9e; font-size: 36px; animation: boot 1.2s ease-in-out infinite; }
       @keyframes boot { 50% { transform: scale(0.9); opacity: 0.6; } }

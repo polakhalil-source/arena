@@ -117,7 +117,7 @@ export function QuizEditor() {
 
   return (
     <Layout>
-      <div className="sticky top-0 z-30 border-b border-line bg-white px-4 py-2">
+      <div className="sticky top-0 z-30 border-b border-line bg-surface px-4 py-2">
         <div className="mx-auto flex max-w-screen-2xl items-center gap-2">
           <button type="button" onClick={leave} className="btn-icon -ms-2" aria-label="Back to my quizzes"><ArrowLeft aria-hidden /></button>
           <TextInput value={quiz.title} onChange={(title) => edit({ title })} maxLength={120} placeholder="Quiz title…" aria-label="Quiz title" className="min-w-0 flex-1 font-bold lg:max-w-md" />
@@ -163,7 +163,7 @@ function QuestionPicker({ questions, selected, onSelect, onMove, onAdd }) {
       {questions.map((q, i) => (
         <button key={q.uid} ref={i === selected ? current : null} type="button" onClick={() => onSelect(i)} aria-current={i === selected}
           draggable onDragStart={() => setDragged(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (dragged !== null) onMove(dragged, i); }} onDragEnd={() => setDragged(null)}
-          className={clsx('w-32 shrink-0 rounded-xl border p-2.5 text-start transition-colors lg:w-full', i === selected ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-line bg-white hover:border-line-strong', dragged === i && 'opacity-40')}>
+          className={clsx('w-32 shrink-0 rounded-xl border p-2.5 text-start transition-colors lg:w-full', i === selected ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-line bg-surface hover:border-line-strong', dragged === i && 'opacity-40')}>
           <span className="flex min-h-6 items-center gap-2 text-xs font-semibold text-ink-soft">
             <b className="text-base font-black text-ink">{i + 1}</b><span className="min-w-0 flex-1 truncate">{TYPE_LABELS[q.type]}</span>
             <MultiplierBadge multiplier={q.multiplier}>{q.multiplier}X</MultiplierBadge>
@@ -244,7 +244,7 @@ function Preview({ url }) {
   const [broken, setBroken] = useState(null);
   if (!url) return null;
   if (broken === url) return <p className="notice-error">This image could not be loaded. Check that the address opens a picture.</p>;
-  return <img src={url} alt="" className="max-h-56 rounded-xl object-contain" onError={() => setBroken(url)} />;
+  return <img src={url} alt="" className="max-h-56 rounded-xl bg-white object-contain" onError={() => setBroken(url)} />;
 }
 
 function QuestionOptions({ question, onPatch }) {
@@ -298,7 +298,7 @@ function QuizSettings({ quiz, edit }) {
           <div className="flex flex-wrap gap-1">
             {colors.map(([name, color]) => (
               <button key={color} type="button" onClick={() => edit({ coverColor: color })} aria-label={name} aria-pressed={quiz.coverColor === color} className="grid h-11 w-11 place-items-center rounded-xl">
-                <span className={clsx('h-8 w-8 rounded-lg transition-transform', quiz.coverColor === color && 'scale-110 ring-[3px] ring-primary ring-offset-2')} style={{ background: color }} />
+                <span className={clsx('h-8 w-8 rounded-lg transition-transform', quiz.coverColor === color ? 'scale-110 ring-[3px] ring-primary ring-offset-2' : 'dark:ring-1 dark:ring-line-strong')} style={{ background: color }} />
               </button>
             ))}
           </div>

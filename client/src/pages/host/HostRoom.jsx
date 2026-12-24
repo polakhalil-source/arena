@@ -9,6 +9,7 @@ import { Reactions } from '../../components/Reactions.jsx';
 import { Connecting, ConnectionBanner, MuteButton } from '../../components/RoomStatus.jsx';
 import { SlideDisplay } from '../../components/SlideDisplay.jsx';
 import { MessageScreen } from '../../components/Status.jsx';
+import { ThemeButton } from '../../components/ThemeButton.jsx';
 import { useRoomAudio } from '../../hooks/useRoomAudio.js';
 import { useSettled } from '../../hooks/useSettled.js';
 import { useWakeLock } from '../../hooks/useWakeLock.js';
@@ -41,15 +42,16 @@ function ControlBar({ pin, game, onShowPlayers }) {
   const next = () => send('host:next', { from });
   const settled = useSettled(`${phase} ${from}`, { atOnce: true }); // the next button comes up right under the finger that pressed the last one
   return (
-    <div className="light sticky top-0 z-40 bg-white">
+    <div className="on-surface sticky top-0 z-40 bg-surface">
       <ConnectionBanner />
-      <div className="pt-safe mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3">
+      <div className="pt-safe mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 lg:gap-x-4 px-4 pb-3">
         <Link to="/dashboard" aria-label="Leave to the dashboard" className="grid min-h-11 min-w-11 place-items-center"><LogoMark /></Link>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate font-extrabold">{phase === 'lobby' ? counted(participants.length, 'player') : phase === 'finished' ? 'Final results' : <><span className="hidden sm:inline">Question </span>{question.index + 1} / {question.total}</>}</p>
+          <p className="truncate font-extrabold">{phase === 'lobby' ? counted(participants.length, 'player') : phase === 'finished' ? 'Final results' : <><span className="hidden lg:inline">Question </span>{question.index + 1} / {question.total}</>}</p>
           <p className="hint truncate">PIN <span className="font-extrabold tracking-wider text-ink">{pin}</span></p>
         </div>
         {['question', 'reveal'].includes(phase) && <PlayersButton count={participants.length} onClick={onShowPlayers} />}
+        <ThemeButton className="hidden md:inline-grid" />
         <MuteButton />
         <div className={clsx('flex w-full gap-2 sm:w-auto', !settled && 'pointer-events-none')}>
           {phase !== 'finished' && <button type="button" onClick={end} disabled={busy} className="btn-ghost text-wrong">End game</button>}

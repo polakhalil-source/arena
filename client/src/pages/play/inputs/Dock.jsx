@@ -37,11 +37,11 @@ export function Dock({ children }) {
   const filled = cards || children;
   return (
     <>
-      <div className={clsx('light pb-safe sticky bottom-0 z-20 -mx-4 mt-auto px-4 sm:mx-0', filled && 'rounded-t-2xl bg-white pt-3 short:pt-2 flat:fixed flat:inset-x-0 flat:bottom-auto flat:top-0 flat:z-40 flat:mx-auto flat:w-max flat:bg-transparent flat:pb-0')}>
+      <div className={clsx('on-surface pb-safe sticky bottom-0 z-20 -mx-4 mt-auto px-4 sm:mx-0', filled && 'rounded-t-2xl bg-surface pt-3 short:pt-2 flat:fixed flat:inset-x-0 flat:bottom-auto flat:top-0 flat:z-40 flat:mx-auto flat:w-max flat:bg-transparent flat:pb-0')}>
         {more && (
           <div dir={dir} className="pointer-events-none absolute inset-x-4 bottom-full flex justify-end pb-2 sm:inset-x-0 flat:fixed flat:inset-x-4 flat:bottom-0">
             <button type="button" onClick={() => end.current.scrollIntoView({ behavior: 'smooth', block: 'end' })} aria-label="More below"
-              className="anim-pop btn-icon pointer-events-auto !rounded-full bg-white shadow-float"><ChevronDown className="h-7 w-7" strokeWidth={3} aria-hidden /></button>
+              className="anim-pop btn-icon pointer-events-auto !rounded-full bg-raised shadow-float dark:ring-2 dark:ring-line-strong"><ChevronDown className="h-7 w-7" strokeWidth={3} aria-hidden /></button>
           </div>
         )}
         {filled && <div className="flex items-center justify-center gap-3">{cards}{children}</div>}

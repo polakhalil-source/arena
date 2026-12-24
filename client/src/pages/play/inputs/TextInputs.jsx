@@ -48,7 +48,7 @@ export function FillBlankInput({ question, onSubmit, draft }) {
               {i < values.length && (
                 <input {...KEYBOARD} ref={(node) => { fields.current[i] = node; }} enterKeyHint={i < values.length - 1 ? 'next' : 'send'} autoFocus={i === 0} value={values[i]} maxLength={100}
                   onChange={(e) => setValue(i, e.target.value)} onKeyDown={(e) => onKeyDown(e, i)} aria-label={`Blank ${i + 1}`} placeholder="…"
-                  className="mx-1 inline-block h-11 max-w-full rounded-lg border-2 border-line-strong bg-primary-soft px-2 text-center font-extrabold placeholder-ink-soft focus:border-primary focus:bg-white focus:outline-none"
+                  className="mx-1 inline-block h-11 max-w-full rounded-lg border-2 border-line-strong bg-primary-soft px-2 text-center font-extrabold placeholder-ink-soft focus:border-primary focus:bg-surface focus:outline-none"
                   style={{ width: `${Math.max(6, values[i].length + 2)}ch` }} />
               )}
             </Fragment>

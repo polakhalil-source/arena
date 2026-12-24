@@ -10,7 +10,7 @@
  * -------------------------------------------------------------------------- */
 import MANIFEST from './avatar-manifest.json';
 
-// The colour is used for the frame and, on white, for the word itself.
+// The colour is used for the frame and for the word itself, there lighter in the dark look.
 export const RARITY = {
   common:    { label: 'Common',    color: '#64748b', order: 0 },
   rare:      { label: 'Rare',      color: '#0275b1', order: 1 },

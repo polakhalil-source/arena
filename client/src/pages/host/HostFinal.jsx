@@ -25,7 +25,7 @@ function Podium({ players }) {
           <div key={index} className="anim-rise min-w-0 text-center" style={{ '--delay': `${delay}ms` }}>
             <Avatar seed={p.avatarSeed} size={place === 1 ? 104 : 76} />
             <p dir="auto" className="mb-2 mt-1 truncate text-lg font-extrabold sm:text-2xl">{p.nickname}</p>
-            <div className={`grow-y ${STEPS[place].height} ${STEPS[place].color} flex flex-col items-center gap-2 rounded-t-2xl pt-4 text-ink`} style={{ '--delay': `${delay + 150}ms` }}>
+            <div className={`grow-y ${STEPS[place].height} ${STEPS[place].color} flex flex-col items-center gap-2 rounded-t-2xl pt-4 paper`} style={{ '--delay': `${delay + 150}ms` }}>
               <span className="anim-pop grid h-12 w-12 place-items-center rounded-full bg-white text-2xl font-black sm:h-16 sm:w-16 sm:text-4xl" style={{ '--delay': `${delay + 450}ms` }}>{place}</span>
               <span className="text-lg font-black sm:text-2xl"><CountUp from={0} value={p.score} delayMs={delay + 200} /></span>
             </div>

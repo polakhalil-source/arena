@@ -78,7 +78,7 @@ export function HostStart() {
           </div>
 
           {error && <div className="notice-error" role="alert">{error}</div>}
-          <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 rounded-b-2xl border-t border-line bg-white px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
+          <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 rounded-b-2xl border-t border-line bg-surface px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
             <Link to="/quizzes" className="btn-secondary flex-1">Cancel</Link>
             <button type="button" onClick={startHosting} disabled={creating} aria-busy={creating} className="btn-primary min-h-12 flex-[2] text-lg">{creating ? 'Creating game…' : <>Get PIN<ArrowRight className="h-5 w-5" aria-hidden /></>}</button>
           </div>

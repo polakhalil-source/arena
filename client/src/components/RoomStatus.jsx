@@ -17,7 +17,7 @@ export function ConnectionBanner() {
   }, [online]);
   if (!visible) return null;
   return (
-    <div role="status" className="anim-drop flex items-center justify-center gap-2 bg-gold px-4 py-2 text-sm font-bold text-ink flat:fixed flat:inset-x-0 flat:bottom-0">
+    <div role="status" className="anim-drop flex items-center justify-center gap-2 bg-gold px-4 py-2 text-sm font-bold paper flat:fixed flat:inset-x-0 flat:bottom-0">
       <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden />
       Connection lost. Reconnecting…
     </div>

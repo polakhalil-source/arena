@@ -5,9 +5,9 @@ import { Shape } from '../../../components/Shape.jsx';
 import { dirOf } from '../../../lib/direction.js';
 import { Dock, Hint, SubmitButton, useDraft } from './Dock.jsx';
 
-// Marked `light` for their text, but they stand on violet: so does their focus ring.
-const ON_STAGE = 'light [--focus:theme(colors.white)]';
-const ROW = 'min-h-14 w-full rounded-xl bg-white px-3 py-2.5 text-start text-lg font-bold leading-snug shadow-edge transition active:shadow-pressed';
+// Their text is that of a surface, but they stand on the stage: so does their focus ring.
+const ON_STAGE = 'on-surface [--focus:theme(colors.white)]';
+const ROW = 'min-h-14 w-full rounded-xl bg-raised px-3 py-2.5 text-start text-lg font-bold leading-snug shadow-edge transition active:shadow-pressed';
 
 /** Tap the items one after another in the right order. Tapping a numbered one takes it back out. */
 export function OrderingInput({ question, onSubmit, draft }) {
@@ -23,7 +23,7 @@ export function OrderingInput({ question, onSubmit, draft }) {
         {question.items.map((it) => {
           const place = order.indexOf(it.id) + 1;
           return (
-            <button key={it.id} type="button" onClick={() => toggle(it.id)} aria-pressed={place > 0} className={clsx(ON_STAGE, ROW, 'flex items-center gap-3', place > 0 && '!bg-gold')}>
+            <button key={it.id} type="button" onClick={() => toggle(it.id)} aria-pressed={place > 0} className={clsx(ON_STAGE, ROW, 'flex items-center gap-3', place > 0 && 'paper !bg-gold')}>
               <span className={clsx('grid h-9 w-9 shrink-0 place-items-center rounded-full font-black', place ? 'bg-ink text-white' : 'border-2 border-dashed border-line-strong')}>{place || ''}</span>
               <span dir="auto" className="min-w-0 flex-1 break-words">{it.text}</span>
             </button>
@@ -136,7 +136,7 @@ export function ClassifyInput({ question, onSubmit, draft }) {
         <div dir={dirOf(question)} className="flex flex-wrap gap-2">
           {categories.flatMap((c, i) => items.filter((it) => placed[it.id] === c.id).map((it) => (
             <button key={it.id} type="button" onClick={() => takeBack(it.id)} aria-label={`Move ${it.text} out of ${c.name}`}
-              className={`${ON_STAGE} anim-pop flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-white py-1.5 pe-3 ps-1.5 text-start font-bold`}>
+              className={`${ON_STAGE} anim-pop flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-raised py-1.5 pe-3 ps-1.5 text-start font-bold`}>
               <span className={`choice-${i} grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white`}><Shape index={i} className="h-4 w-4" /></span>
               <span dir="auto" className="min-w-0 break-words">{it.text}</span>
             </button>

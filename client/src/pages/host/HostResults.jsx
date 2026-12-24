@@ -49,12 +49,12 @@ function Choices({ question, reveal }) {
           return (
             <div key={c.id} style={stagger(i, 80)} className={clsx('anim-rise rounded-xl p-4 text-lg font-bold leading-snug low:py-3', lit ? `choice-${look} text-white` : 'bg-mist')}>
               <div className="flex items-start gap-2.5">
-                {right ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-correct"><Check className="h-5 w-5" strokeWidth={4} role="img" aria-label="Correct answer" /></span> : <Shape index={look} className={clsx('mt-0.5 h-6 w-6', !lit && `choice-ink-${look}`)} />}
+                {right ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white paper text-correct"><Check className="h-5 w-5" strokeWidth={4} role="img" aria-label="Correct answer" /></span> : <Shape index={look} className={clsx('mt-0.5 h-6 w-6', !lit && `choice-ink-${look}`)} />}
                 <span dir="auto" className="min-w-0 flex-1 break-words">{c.text}</span>
                 <span className="shrink-0 text-2xl font-black leading-none tabular-nums">{counts[i]}{isPoll && ` · ${Math.round((counts[i] / total) * 100)}%`}</span>
               </div>
               {/* Bars grow from nothing; the widest one is the most popular answer. */}
-              <div className={clsx('mt-3 h-2.5 overflow-hidden rounded-full', lit ? 'bg-black/25' : 'bg-line')}>
+              <div className={clsx('mt-3 h-2.5 overflow-hidden rounded-full', lit ? 'bg-black/25' : 'bg-line dark:bg-page')}>
                 <div className={clsx('grow-x h-full rounded-full', lit ? 'bg-white' : `choice-${look}`)} style={{ width: `${(counts[i] / most) * 100}%`, '--delay': '300ms' }} />
               </div>
               <Faces list={answerers?.[c.id]} />
@@ -85,7 +85,7 @@ function TypedAnswers({ rows, onGrade }) {
           </div>
           {MARKS.map(({ correct, Icon, label, on }) => (
             <button key={label} type="button" aria-label={`${label}: ${row.text}`} aria-pressed={row.correct === correct} onClick={() => row.correct !== correct && onGrade(row.text, correct)}
-              className={clsx('btn-icon', row.correct === correct ? on : 'bg-white')}><Icon strokeWidth={3} aria-hidden /></button>
+              className={clsx('btn-icon', row.correct === correct ? on : 'bg-raised')}><Icon strokeWidth={3} aria-hidden /></button>
           ))}
         </div>
       ))}
@@ -160,7 +160,7 @@ function Solution({ question, reveal }) {
           {reveal.categories.map((c, i) => (
             <div key={c.id} style={stagger(i, 80)} className="anim-rise overflow-hidden rounded-xl bg-mist">
               <h3 className={`choice-${i} flex items-center gap-2.5 px-4 py-2.5 text-lg font-extrabold text-white`}><Shape index={i} className="h-5 w-5" /><span dir="auto" className="min-w-0 flex-1 break-words">{c.name}</span></h3>
-              <div className="flex flex-wrap gap-2 p-3">{reveal.classifyItems.filter((it) => it.categoryId === c.id).map((it) => <span key={it.id} dir="auto" className="max-w-full break-words rounded-lg bg-white px-3 py-1.5 font-bold">{it.text}</span>)}</div>
+              <div className="flex flex-wrap gap-2 p-3">{reveal.classifyItems.filter((it) => it.categoryId === c.id).map((it) => <span key={it.id} dir="auto" className="max-w-full break-words rounded-lg bg-raised px-3 py-1.5 font-bold">{it.text}</span>)}</div>
             </div>
           ))}
         </div>
@@ -202,7 +202,7 @@ export function HostResults({ game }) {
   return (
     <div className="space-y-4 low:space-y-3">
       {/* A picture with spots on it stands beside the rest on a wide screen, or it would push the standings off it. */}
-      <div className={clsx('anim-rise card space-y-5 border-0 p-5 shadow-float md:p-7 low:p-4', type === 'hotspot' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0' : 'low:space-y-3')}>
+      <div className={clsx('anim-rise card space-y-5 border-0 p-5 shadow-float dark:ring-1 dark:ring-line-strong/50 md:p-7 low:p-4', type === 'hotspot' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0' : 'low:space-y-3')}>
         <div className="space-y-5 lg:col-start-2 lg:self-end low:space-y-3">
           {(fastest || question.multiplier > 1) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -211,7 +211,7 @@ export function HostResults({ game }) {
             </div>
           )}
           <div className="flex flex-col items-center justify-center gap-4 low:flex-row low:gap-6">
-            {question.imageUrl && type !== 'hotspot' && type !== 'draw' && <Picture src={question.imageUrl} className="max-h-[38vh] rounded-xl object-contain low:max-h-36 low:max-w-[40%]" />}
+            {question.imageUrl && type !== 'hotspot' && type !== 'draw' && <Picture src={question.imageUrl} className="max-h-[38vh] rounded-xl bg-white object-contain low:max-h-36 low:max-w-[40%]" />}
             <Prompt question={question} size={clsx(promptSize(question), 'min-w-0 max-w-full low:!text-2xl')} />
           </div>
         </div>
