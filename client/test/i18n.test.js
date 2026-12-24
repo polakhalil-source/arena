@@ -25,17 +25,22 @@ afterEach(() => useLanguage.setState({ language: 'en' }));
 test('every text of the interface has an Arabic one', () => {
   const calls = [...client.matchAll(/\bsay(?:With)?\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g)].map((m) => m[1]);
   // The first argument, which can be a choice between two texts: say(won ? 'YOU WON!' : 'Game Over!')
-  const texts = calls.flatMap((call) => strings(call.split(/,\s*\{/)[0], '(?:^|[?:]\\s*)'));
+  const texts = calls.flatMap((call) => strings(call.split(/,\s*\{(?!\w+\})/)[0], '(?:^|[?:]\\s*)'));
   const lists = strings(client, String.raw`\b(?:label|title|desc|hint|rule): `).concat(Object.values(TYPE_LABELS), Object.values(TYPE_HELP));
+  // Lists whose entries reach say() through a variable
+  const named = [...client.matchAll(/const (?:TITLES|LABELS|COLORS|MULTIPLIERS|COLOR_NAMES|SIZE_NAMES) = ([^;]*);/g), ...client.matchAll(/say\((\[[^\]]*\])\[/g)].flatMap((m) => strings(m[1], ''))
+    .concat(strings(client, String.raw`\[\[`), fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<title>(.*)<\/title>/)[1]).filter((text) => !/^[/#]/.test(text));
+  assert.ok(named.length > 30, `only found ${named.length} in lists`);
   const errors = strings(client, String.raw`(?:Error\(|\|\| )`).filter((text) => / /.test(text)); // translated when they are drawn
   assert.ok(errors.length > 5, `only found ${errors.length} errors`);
   assert.ok(texts.length > 300, `only found ${texts.length}`);
-  assert.deepEqual([...new Set([...texts, ...lists, ...errors])].filter((text) => /[A-Za-z]{2}/.test(text) && !ARABIC[text]), []);
+  assert.deepEqual([...new Set([...texts, ...lists, ...named, ...errors])].filter((text) => /[A-Za-z]{2}/.test(text) && !ARABIC[text]), []);
 });
 
 test('everything the server says has an Arabic one', () => {
   const said = [
     ...strings(server, String.raw`GameError\(`), ...strings(server, String.raw`\b(?:error|message|reason|name|desc): `), ...strings(server, String.raw`tellHost\(io, game, '\w+', `),
+    ...strings(server, String.raw`message: [^'"\x60\n]*\? `), ...strings(server, String.raw`message: [^'"\x60\n]*\? '[^']*' : `), ...strings(server, String.raw`const REMOVED = `),
     ...strings(server, String.raw`regex\([^\n]*?/, `), ...strings(server, String.raw`const taken = inLobby \? `), ...strings(server, String.raw`const taken = inLobby \? '[^']*' : `),
   ].filter((text) => /^[+\w$].*[a-z]{2}/.test(text) && !text.startsWith('Required in production'));
   assert.ok(said.length > 90, `only found ${said.length}`);
@@ -51,9 +56,9 @@ test('both languages have the same places to fill in', () => {
 test('a finished sentence from the server keeps its names and numbers', () => {
   assert.equal(relay('Mina stole 200 points from you'), 'Mina stole 200 points from you');
   inArabic();
-  assert.equal(plain(relay('مينا stole 200 points from you')), 'سرق مينا منك 200 نقطة');
+  assert.equal(plain(relay('مينا stole 200 points from you')), 'سرقة! انتقلت 200 نقطة منك إلى مينا');
   assert.equal(plain(relay('You stole 50 points from Abo Kyrillos')), 'سرقت 50 نقطة من Abo Kyrillos');
-  assert.equal(plain(relay('$& (x) stole 50 points from مريم')), 'سرق $& (x) من مريم 50 نقطة');
+  assert.equal(plain(relay('$& (x) stole 50 points from مريم')), 'سرقة! انتقلت 50 نقطة من مريم إلى $& (x)');
   assert.equal(relay('Something nobody has translated'), 'Something nobody has translated');
   assert.equal(relay(undefined), undefined);
 });

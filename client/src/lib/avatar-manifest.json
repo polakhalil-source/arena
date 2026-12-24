@@ -2,7 +2,7 @@
   {
     "id": "fi-2822373",
     "name": "adventurer",
-    "ar": "مغامر",
+    "ar": "فتاة مغامرة",
     "rarity": "rare"
   },
   {
@@ -14,7 +14,7 @@
   {
     "id": "fi-2822366",
     "name": "barbarian",
-    "ar": "محارب بربري",
+    "ar": "محارب بفأس",
     "rarity": "rare"
   },
   {
@@ -50,7 +50,7 @@
   {
     "id": "fi-2822364",
     "name": "priest",
-    "ar": "كاهن",
+    "ar": "صاحبة عصا ذهبية",
     "rarity": "rare"
   },
   {
@@ -74,7 +74,7 @@
   {
     "id": "fi-2822378",
     "name": "magician",
-    "ar": "صاحب خدع",
+    "ar": "صاحبة عصا سحرية",
     "rarity": "rare"
   },
   {
@@ -92,31 +92,31 @@
   {
     "id": "fi-2822375",
     "name": "knight",
-    "ar": "فارس",
+    "ar": "فارسة",
     "rarity": "epic"
   },
   {
     "id": "fi-2822379",
     "name": "assassin",
-    "ar": "قاتل خفي",
+    "ar": "مقاتلة ملثمة",
     "rarity": "rare"
   },
   {
     "id": "fi-2822363",
     "name": "archer",
-    "ar": "رامي سهام",
+    "ar": "رامية سهام",
     "rarity": "rare"
   },
   {
     "id": "fi-2822365",
     "name": "martial-artist",
-    "ar": "لاعب فنون قتالية",
+    "ar": "لاعبة فنون قتالية",
     "rarity": "rare"
   },
   {
     "id": "fi-2822367",
     "name": "gunner",
-    "ar": "رامي",
+    "ar": "صياد ببندقية",
     "rarity": "rare"
   },
   {
@@ -302,7 +302,7 @@
   {
     "id": "fi-2642277",
     "name": "pirate-red",
-    "ar": "قرصان أحمر",
+    "ar": "قرصانة",
     "rarity": "common"
   },
   {
@@ -314,25 +314,25 @@
   {
     "id": "fi-2642260",
     "name": "pirate-beard",
-    "ar": "قرصان ملتحٍ",
+    "ar": "قرصان بقميص مخطط",
     "rarity": "common"
   },
   {
     "id": "fi-2642283",
     "name": "pirate-hat",
-    "ar": "قرصان بقبعة",
+    "ar": "هيكل عظمي بملابس قرصان",
     "rarity": "common"
   },
   {
     "id": "fi-2642264",
     "name": "pirate-old",
-    "ar": "قرصان عجوز",
+    "ar": "قرصان أصلع",
     "rarity": "common"
   },
   {
     "id": "fi-2642236",
     "name": "pirate-young",
-    "ar": "قرصان شاب",
+    "ar": "إعلان عن قرصان مطلوب",
     "rarity": "common"
   },
   {
@@ -344,13 +344,13 @@
   {
     "id": "fi-3426380",
     "name": "pirate-lady",
-    "ar": "قرصانة",
+    "ar": "جمجمة وسيف",
     "rarity": "common"
   },
   {
     "id": "fi-3426450",
     "name": "pirate-parrot",
-    "ar": "قرصان مع ببغاء",
+    "ar": "قبعة قرصان وشارب",
     "rarity": "common"
   },
   {
@@ -374,7 +374,7 @@
   {
     "id": "fi-2136671",
     "name": "zombie-girl",
-    "ar": "فتاة زومبي",
+    "ar": "رجل زومبي",
     "rarity": "common"
   },
   {
@@ -452,7 +452,7 @@
   {
     "id": "fi-2136602",
     "name": "ghost-boo",
-    "ar": "شبح صغير",
+    "ar": "شبح امرأة",
     "rarity": "common"
   },
   {
@@ -518,7 +518,7 @@
   {
     "id": "fi-1566626",
     "name": "lawyer",
-    "ar": "محامٍ",
+    "ar": "محامية",
     "rarity": "common"
   },
   {
@@ -530,7 +530,7 @@
   {
     "id": "fi-1886626",
     "name": "surfer-girl",
-    "ar": "راكبة أمواج",
+    "ar": "راكب أمواج بلوح برتقالي",
     "rarity": "common"
   },
   {
@@ -572,7 +572,7 @@
   {
     "id": "fi-2968973",
     "name": "nurse",
-    "ar": "ممرضة",
+    "ar": "ممرض",
     "rarity": "common"
   },
   {
@@ -590,13 +590,13 @@
   {
     "id": "fi-2267717",
     "name": "call-center",
-    "ar": "موظف اتصالات",
+    "ar": "موظفة اتصالات",
     "rarity": "common"
   },
   {
     "id": "fi-3426548",
     "name": "croupier",
-    "ar": "موزع الورق",
+    "ar": "موزعة الورق",
     "rarity": "common"
   },
   {

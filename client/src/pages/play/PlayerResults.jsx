@@ -13,7 +13,7 @@ import { dirOf } from '../../lib/direction.js';
 import { pageDir, say, sayWith } from '../../lib/i18n.js';
 import { lookOf } from '../../lib/questionTypes.js';
 import { winnersOf } from '../../lib/winners.js';
-import { counted, gain, teamName, whole } from '../../lib/words.js';
+import { counted, gain, pts, teamName, whole } from '../../lib/words.js';
 
 const Solution = ({ title, dir, children }) => (
   <div className="mx-auto max-w-md">
@@ -181,9 +181,9 @@ export function PlayerReveal({ game }) {
     <div className="my-auto space-y-4 py-2 text-center">
       <div className="anim-pop">
         <Disc Icon={Icon} />
-        <h1 className="mt-3 text-balance text-5xl font-black tracking-tight">{title}</h1>
+        <h1 className="mt-3 text-balance text-5xl font-black tracking-tight rtl:leading-snug">{title}</h1>
       </div>
-      {reveal.pointsEarned > 0 && <p className="anim-pop mx-auto w-fit rounded-full bg-black/25 px-6 py-1.5 text-3xl font-black tabular-nums" style={{ '--delay': '150ms' }}>{say('{points} pts', { points: gain(reveal.pointsEarned) })}</p>}
+      {reveal.pointsEarned > 0 && <p className="anim-pop mx-auto w-fit rounded-full bg-black/25 px-6 py-1.5 text-3xl font-black tabular-nums" style={{ '--delay': '150ms' }}>{gain(reveal.pointsEarned)} {pts(reveal.pointsEarned)}</p>}
       {(question?.multiplier > 1 || reveal.doubled || reveal.isFastest) && (
         <div className="flex flex-wrap justify-center gap-2">
           {question?.multiplier > 1 && <span className="pill">{question.roundType === 'mystery' && <Dices className="h-4 w-4" aria-hidden />}{say('{n}X points', { n: question.multiplier })}</span>}
@@ -229,7 +229,7 @@ export function PlayerFinal({ game }) {
     <div className="space-y-4 text-center">
       <div className={clsx('anim-pop space-y-4 rounded-3xl px-2 py-8 flat:space-y-2 flat:py-3', iWon && 'paper bg-gold shadow-float')}>
         <span className={clsx('mx-auto grid h-28 w-28 place-items-center rounded-full bg-white paper flat:h-16 flat:w-16', iWon ? 'text-partly' : 'text-brand')}><Icon className="h-16 w-16 flat:h-10 flat:w-10" strokeWidth={2.25} aria-hidden /></span>
-        <h1 className="text-balance text-5xl font-black tracking-tight">{iWon ? say('YOU WON!') : say('Game Over!')}</h1>
+        <h1 className="text-balance text-5xl font-black tracking-tight rtl:leading-snug">{iWon ? say('YOU WON!') : say('Game Over!')}</h1>
         <Winners champions={championsOf(game)} teamMode={room.teamMode} iWon={iWon} />
       </div>
       <div className="card grid grid-cols-2 divide-x divide-line rtl:divide-x-reverse">

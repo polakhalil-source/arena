@@ -62,7 +62,7 @@ function Answered({ question, answer }) {
   return (
     <div className="anim-pop my-auto space-y-4 py-6 text-center" role="status">
       <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white paper text-brand"><Icon className="h-11 w-11" strokeWidth={2.5} aria-hidden /></span>
-      <h1 className="text-balance text-4xl font-black tracking-tight">{answer.sent ? say('Answer locked in') : online ? say('Sending your answer…') : say('Saved on your phone')}</h1>
+      <h1 className="text-balance text-4xl font-black tracking-tight rtl:leading-snug">{answer.sent ? say('Answer locked in') : online ? say('Sending your answer…') : say('Saved on your phone')}</h1>
       {text && <p dir="auto" className="card mx-auto w-fit max-w-full break-words px-5 py-3 text-xl font-bold">{text}</p>}
       <p className="text-lg font-semibold">{answer.sent || online ? say('Hang tight, waiting for the results.') : say('It will be sent the moment you are back online.')}</p>
     </div>

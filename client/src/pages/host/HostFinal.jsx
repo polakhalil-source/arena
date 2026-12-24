@@ -6,7 +6,7 @@ import { textOn } from '../../lib/color.js';
 import { Confetti, CountUp, stagger } from '../../lib/anim.jsx';
 import { say, sayWith } from '../../lib/i18n.js';
 import { placeOf, winnersOf } from '../../lib/winners.js';
-import { teamName } from '../../lib/words.js';
+import { pts, teamName } from '../../lib/words.js';
 
 const STEPS = {
   1: { height: 'h-48 sm:h-60', color: 'bg-gold' },
@@ -46,7 +46,7 @@ const WinningTeams = ({ teams }) => (
     {teams.map((t, i) => (
       <div key={t.id} className={clsx('anim-pop rounded-2xl px-6 py-7 text-center shadow-float low:py-4', textOn(t.color))} style={{ ...stagger(i, 150, 150), background: t.color }}>
         <p className="break-words text-5xl font-black tracking-tight sm:text-6xl">{teamName(t)}</p>
-        <p className="mt-2 text-3xl font-extrabold"><CountUp from={0} value={t.score} delayMs={400} durationMs={1400} /> {say('pts')}</p>
+        <p className="mt-2 text-3xl font-extrabold"><CountUp from={0} value={t.score} delayMs={400} durationMs={1400} /> {pts(t.score)}</p>
       </div>
     ))}
   </div>
@@ -60,7 +60,7 @@ export function HostFinal({ game }) {
     <div className="space-y-6 low:space-y-4">
       <div className="anim-pop flex flex-col items-center gap-3 text-center low:flex-row low:justify-center">
         <Trophy className="h-16 w-16 shrink-0 text-gold low:h-12 low:w-12" strokeWidth={2.25} aria-hidden />
-        <h1 className="min-w-0 max-w-full text-balance break-words text-4xl font-black tracking-tight sm:text-5xl">
+        <h1 className="min-w-0 max-w-full text-balance break-words text-4xl font-black tracking-tight rtl:leading-snug sm:text-5xl">
           {champions.length ? sayWith(champions.length > 1 ? "It's a tie: {names}!" : teamMode ? 'Team {names} wins!' : '{names} wins!', { names: <Names list={champions} /> }) : say('Game Over!')}
         </h1>
       </div>

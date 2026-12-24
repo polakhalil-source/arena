@@ -330,7 +330,7 @@ html:has(.app-page) { background: theme('colors.page'); }
 .waiting-dot { animation: waiting 1.4s ease-in-out infinite; }
 /* In Arabic the page runs the other way, and so do the arrows that mean onward, back and out. Not in a layer:
  * Tailwind would drop these classes, which only the icon library writes. */
-html[dir='rtl'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-log-out) { transform: scaleX(-1); }
+html[dir='rtl'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-log-out, .lucide-undo-2) { transform: scaleX(-1); }
 .countdown-bar { transform-origin: left; animation: drain linear forwards; }
 html[dir='rtl'] .countdown-bar { transform-origin: right; }
 

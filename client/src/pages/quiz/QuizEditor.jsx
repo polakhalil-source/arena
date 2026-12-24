@@ -8,7 +8,7 @@ import { LoadFailed, Loading } from '../../components/Status.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { useStillHere } from '../../hooks/useStillHere.js';
 import { api, errorText } from '../../lib/api.js';
-import { relay, say } from '../../lib/i18n.js';
+import { pageDir, relay, say } from '../../lib/i18n.js';
 import { TYPE_LABELS } from '../../lib/questionTypes.js';
 import { askChoice, askConfirm, toast } from '../../store/ui.js';
 import { ANSWER_EDITORS } from './answerEditors.jsx';
@@ -95,7 +95,7 @@ export function QuizEditor() {
   async function save() {
     const problem = findProblem(quiz);
     if (problem) {
-      setError(problem.message);
+      setError(() => () => findProblem(quiz).message); // asked for again when it is drawn, in the language of that moment
       if (problem.index !== null) setSelected(problem.index);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -133,7 +133,7 @@ export function QuizEditor() {
         <QuestionPicker questions={questions} selected={index} onSelect={setSelected} onMove={move} onAdd={() => setQuestions([...questions, emptyQuestion()], questions.length)} />
 
         <div className="min-w-0 space-y-4 py-4 lg:py-6">
-          {(error || loadError) && <div className="notice-error" role="alert">{relay(error || loadError)}</div>}
+          {(error || loadError) && <div className="notice-error" role="alert">{typeof error === 'function' ? error() : relay(error || loadError)}</div>}
           {showSettings && <QuizSettings quiz={quiz} edit={edit} />}
           <div className="flex items-center gap-1">
             <h2 className="min-w-0 flex-1 text-xl font-extrabold sm:text-2xl">{question.type === 'slide' ? say('Slide') : say('Question')} {index + 1} <span className="whitespace-nowrap text-base font-semibold text-ink-soft">{say('/ {total}', { total: questions.length })}</span></h2>
@@ -158,7 +158,7 @@ export function QuizEditor() {
 function QuestionPicker({ questions, selected, onSelect, onMove, onAdd }) {
   const current = useRef(null);
   const [dragged, setDragged] = useState(null);
-  useEffect(() => { current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [selected, questions.length]);
+  useEffect(() => { current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [selected, questions.length, pageDir()]); // the strip starts at the other end in Arabic
   return (
     <nav aria-label={say('Questions')} className="-mx-4 flex gap-2 overflow-x-auto border-b border-line px-4 py-3 lg:sticky lg:top-16 lg:row-span-2 lg:mx-0 lg:max-h-[calc(100dvh-8rem)] lg:scroll-pb-20 lg:flex-col lg:self-start lg:overflow-y-auto lg:border-0 lg:px-1 lg:py-6 xl:row-span-1">
       {questions.map((q, i) => (
