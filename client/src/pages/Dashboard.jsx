@@ -1,126 +1,89 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Layout } from '../components/Layout.jsx';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Coins, Plus } from 'lucide-react';
 import { Avatar } from '../components/Avatar.jsx';
-import { api } from '../lib/api.js';
+import { Layout } from '../components/Layout.jsx';
+import { PinForm } from '../components/PinForm.jsx';
+import { QuizCard, QuizGrid } from '../components/QuizCards.jsx';
+import { useQuizzes } from '../hooks/useQuizzes.js';
+import { api, refreshUser } from '../lib/api.js';
+import { currentHosting, forgetHosting } from '../lib/hosting.js';
+import { whole } from '../lib/words.js';
 import { useAuthStore } from '../store/auth.js';
+
+const SHOWN = 6;
+
+/** The way back for a host whose tab was closed while the room is still full of players. */
+function RunningGame() {
+  const [game, setGame] = useState(null);
+  useEffect(() => {
+    const hosting = currentHosting();
+    if (!hosting) return;
+    api.get(`/sessions/by-pin/${hosting.pin}`)
+      .then(() => setGame(hosting))
+      .catch((err) => { if (err.status === 404 || err.status === 410) forgetHosting(); });
+  }, []);
+  if (!game) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gold p-5">
+      <div className="min-w-0">
+        <h2 className="text-xl font-extrabold">You have a game open</h2>
+        <p className="truncate font-semibold">PIN {game.pin} · <bdi>{game.title}</bdi></p>
+      </div>
+      <Link to={`/host/room/${game.pin}`} className="btn-primary">Return to the game</Link>
+    </div>
+  );
+}
+
+const Stat = ({ label, value }) => (
+  <div className="flex items-baseline justify-between gap-3 py-2.5"><dt className="text-ink-soft">{label}</dt><dd className="text-xl font-extrabold tabular-nums">{value}</dd></div>
+);
 
 export function Dashboard() {
   const user = useAuthStore((s) => s.user);
-  const [quizzes, setQuizzes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [pin, setPin] = useState('');
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get('/quizzes')
-      .then((res) => {
-        if (active) setQuizzes(res.data.quizzes);
-      })
-      .catch(() => {})
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const list = useQuizzes();
+  useEffect(() => { refreshUser(); }, []); // a game may just have ended
   const stats = user?.stats || {};
   const accuracy = stats.totalAnswers ? Math.round((stats.correctAnswers / stats.totalAnswers) * 100) : 0;
 
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Avatar seed={user?.avatarSeed} size={64} />
-            <div>
-              <h1 className="text-3xl font-extrabold">Hey, {user?.displayName || user?.username} 👋</h1>
-              <p className="text-white/60">Level {user?.level} · {user?.xp} XP · {user?.coins ?? 0} 🪙</p>
-            </div>
-          </div>
-          <div className="flex gap-3">
-            <Link to="/quizzes/new" className="btn-primary">+ New quiz</Link>
-            <Link to="/join" className="btn-secondary">Join game</Link>
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:py-10">
+        <RunningGame />
+        <div className="flex items-center gap-4">
+          <Avatar seed={user?.avatarSeed} size={76} />
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-3xl font-black leading-tight tracking-tight sm:text-4xl">Hey, <bdi>{user?.displayName || user?.username}</bdi></h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-ink-soft">Level {user?.level} · {whole(user?.xp)} XP · {whole(user?.coins)} <Coins className="h-4 w-4" role="img" aria-label="coins" /></p>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-4 gap-4">
-          <StatCard label="Games played" value={stats.gamesPlayed || 0} />
-          <StatCard label="Games won" value={stats.gamesWon || 0} />
-          <StatCard label="Accuracy" value={`${accuracy}%`} />
-          <StatCard label="My quizzes" value={quizzes.length} />
-        </div>
+        {/* On a phone: the way into a game, the quizzes, the numbers. With room to spare the first and the last form a column of their own. */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-8">
+          <section className="rounded-2xl bg-brand p-5 text-white [--focus:#fff] lg:col-start-2 lg:row-start-1">
+            <h2 className="mb-3 text-xl font-extrabold">Join a game</h2>
+            <PinForm className="lg:flex-col" button="btn-secondary" />
+          </section>
 
-        <div className="card p-5">
-          <h2 className="font-bold mb-3">Quick join</h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (pin.trim()) navigate(`/join?pin=${encodeURIComponent(pin.trim())}`);
-            }}
-            className="flex gap-2 max-w-md"
-          >
-            <input
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Enter PIN"
-              inputMode="numeric"
-              className="input text-center text-xl font-bold tracking-widest"
-            />
-            <button className="btn-primary">Go</button>
-          </form>
-        </div>
+          <section className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-extrabold">My quizzes</h2>
+              {list.quizzes?.length > 0 && <Link to="/quizzes/new" className="btn-secondary hidden sm:inline-flex"><Plus className="h-5 w-5" aria-hidden />New quiz</Link>}
+            </div>
+            <QuizGrid {...list} quizzes={list.quizzes?.slice(0, SHOWN)} className="lg:grid-cols-2" renderCard={(q) => <QuizCard key={q.id} quiz={q} />} />
+            {list.quizzes?.length > SHOWN && <Link to="/quizzes" className="btn-ghost mt-4 w-full">View all {list.quizzes.length}<ArrowRight className="h-5 w-5" aria-hidden /></Link>}
+          </section>
 
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold">Your quizzes</h2>
-            <Link to="/quizzes" className="text-sm text-brand-400 hover:text-brand-300">View all →</Link>
-          </div>
-          {loading ? (
-            <div className="card p-8 text-center text-white/50">Loading…</div>
-          ) : quizzes.length === 0 ? (
-            <div className="card p-8 text-center">
-              <p className="text-white/70 mb-4">No quizzes yet. Create your first one!</p>
-              <Link to="/quizzes/new" className="btn-primary">+ Create quiz</Link>
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {quizzes.slice(0, 6).map((q) => (
-                <QuizCard key={q.id} quiz={q} />
-              ))}
-            </div>
-          )}
+          <section className="card p-5 lg:col-start-2 lg:row-start-2">
+            <h2 className="mb-1 text-xl font-extrabold">Your games</h2>
+            <dl className="divide-y divide-line">
+              <Stat label="Games played" value={whole(stats.gamesPlayed)} />
+              <Stat label="Games won" value={whole(stats.gamesWon)} />
+              <Stat label="Right answers" value={`${accuracy}%`} />
+            </dl>
+          </section>
         </div>
       </div>
     </Layout>
-  );
-}
-
-function StatCard({ label, value }) {
-  return (
-    <div className="card p-5">
-      <div className="text-3xl font-extrabold">{value}</div>
-      <div className="text-sm text-white/60 mt-1">{label}</div>
-    </div>
-  );
-}
-
-function QuizCard({ quiz }) {
-  return (
-    <div className="card overflow-hidden hover:ring-1 hover:ring-brand-400/40 transition">
-      <div className="h-20" style={{ background: `linear-gradient(135deg, ${quiz.coverColor}, #312e81)` }} />
-      <div className="p-4">
-        <h3 className="font-bold truncate">{quiz.title}</h3>
-        <p className="text-sm text-white/50 mt-1">
-          {quiz.questions.length} question{quiz.questions.length === 1 ? '' : 's'} · {quiz.visibility}
-        </p>
-        <div className="flex gap-2 mt-3">
-          <Link to={`/quizzes/${quiz.id}/edit`} className="btn-secondary text-sm flex-1">Edit</Link>
-          <Link to={`/host/${quiz.id}`} className="btn-primary text-sm flex-1">Host</Link>
-        </div>
-      </div>
-    </div>
   );
 }

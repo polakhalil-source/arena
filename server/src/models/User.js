@@ -32,7 +32,7 @@ const userSchema = new mongoose.Schema(
       correctAnswers: { type: Number, default: 0 },
       totalAnswers: { type: Number, default: 0 },
     },
-    refreshTokens: [{ jti: String, createdAt: Date, expiresAt: Date }],
+    refreshTokens: [{ jti: String, createdAt: Date, expiresAt: Date, replacedAt: Date }],
   },
   { timestamps: true }
 );

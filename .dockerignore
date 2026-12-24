@@ -1,9 +1,16 @@
-node_modules
-*/node_modules
+# Everything listed here stays out of the build.
+**/.env
+**/.env.*
+!**/.env.example
+
+**/node_modules
 client/dist
 .git
-.env
-*.env.local
-*.log
+**/*.log
 .vscode
 .idea
+
+# Not needed to run the site
+client/test
+server/test
+import-*.mjs

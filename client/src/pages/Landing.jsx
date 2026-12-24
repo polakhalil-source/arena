@@ -1,64 +1,41 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout.jsx';
+import { PinForm } from '../components/PinForm.jsx';
+import { Shape } from '../components/Shape.jsx';
+
+const FEATURES = [
+  { title: 'Eleven kinds of questions', desc: 'Choices, ordering, matching, drawing, a spot on a picture and more, with pictures, sound and video.' },
+  { title: 'Everybody on their own phone', desc: 'Nothing to install. Scan the code on the big screen, pick a character and play.' },
+  { title: 'Alone or in teams', desc: 'Players pick their team, and teams of different sizes are scored fairly.' },
+];
 
 export function Landing() {
-  const [pin, setPin] = useState('');
-  const navigate = useNavigate();
-
   return (
-    <Layout>
-      <section className="max-w-6xl mx-auto px-4 pt-16 pb-24">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div className="space-y-6">
-            <span className="chip text-brand-300 border-brand-500/30 bg-brand-500/10">⚡ Real-time multiplayer</span>
-            <h1 className="text-5xl sm:text-6xl font-extrabold leading-tight">
-              Quizzes that feel like <span className="text-brand-400">a sport</span>.
-            </h1>
-            <p className="text-lg text-white/70 max-w-xl">
-              Build, host, and play live quiz games with friends, classmates, or your team. Climb the leaderboard,
-              earn XP, and level up. Built for speed.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="btn-primary text-base">Create your first quiz</Link>
-              <Link to="/join" className="btn-secondary text-base">Join a game</Link>
-            </div>
-          </div>
-
-          <div className="card p-6 max-w-md w-full justify-self-center">
-            <h3 className="text-lg font-bold mb-1">Have a PIN?</h3>
-            <p className="text-sm text-white/60 mb-4">Jump straight into a game.</p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (pin.trim()) navigate(`/join?pin=${encodeURIComponent(pin.trim())}`);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="123456"
-                inputMode="numeric"
-                className="input text-center text-2xl font-bold tracking-widest"
-              />
-              <button className="btn-primary px-6">Go</button>
-            </form>
-          </div>
+    <Layout stage>
+      <section className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-center items-center gap-10 px-4 pb-12 pt-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-16">
+        {/* First on a phone: most people arrive there to join a game, not to read. */}
+        <div className="card mx-auto w-full max-w-sm p-5 shadow-float lg:order-last lg:p-7">
+          <h2 className="mb-4 text-center text-2xl font-extrabold">Join a game</h2>
+          <PinForm className="flex-col" />
         </div>
-
-        <div className="mt-24 grid sm:grid-cols-3 gap-6">
-          {[
-            { title: 'Build in minutes', desc: 'Drag-and-drop editor with media, timers, and point weighting.' },
-            { title: 'Play live', desc: 'Sub-100ms answer reveals. Hosts control the pace.' },
-            { title: 'Climb the ranks', desc: 'XP, streaks, levels — designed to keep classes engaged.' },
-          ].map((f) => (
-            <div key={f.title} className="card p-6">
-              <h3 className="font-bold text-lg mb-1">{f.title}</h3>
-              <p className="text-white/60 text-sm">{f.desc}</p>
-            </div>
+        <div>
+          <h1 className="text-balance text-5xl font-black leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">Quizzes that feel like a sport</h1>
+          <p className="mt-5 max-w-xl text-lg text-white/90">Put a question on the big screen and let the whole room answer from their phones.</p>
+          <Link to="/register" className="btn-secondary mt-7 px-6 text-lg">Create your first quiz</Link>
+        </div>
+      </section>
+      <section className="light bg-white">
+        <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-x-10 gap-y-7 px-4 py-10 sm:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="flex gap-4 sm:flex-col">
+              <span className={`choice-${i} grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-edge`}><Shape index={i} /></span>
+              <div>
+                <h2 className="text-lg font-extrabold leading-snug">{f.title}</h2>
+                <p className="hint mt-1">{f.desc}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     </Layout>
   );

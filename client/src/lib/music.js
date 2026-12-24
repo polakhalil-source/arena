@@ -5,10 +5,12 @@
  * a filtered-noise hat keeps the groove and a slow LFO keeps the filter alive.
  * Reacts to game state + intensity, supports ducking under SFX.
  *
- * To use real licensed tracks instead, swap this module for a Howler-based
- * crossfading loop player; the public API (start/setState/setIntensity/duck/
- * stinger/mute/stop) is intentionally small.
+ * Only the game rooms start it (see useRoomAudio), and leaving a room stops it.
+ * To use real licensed tracks instead, swap this module for a crossfading loop
+ * player; the public API (start/setState/setIntensity/duck/hush/stinger/stop) is
+ * intentionally small.
  * -------------------------------------------------------------------------- */
+import { audioContext, audioOutput } from './audio.js';
 
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // MIDI -> Hz
 
@@ -59,17 +61,14 @@ const STATES = {
       [41, 48, 53, 57, 60, 65], // F
     ],
   },
-  suddendeath: { // relentless minor
-    bpm: 152, cutoff: 1800, pad: 0.36, arp: 0.62, sub: 0.44, hat: 0.32,
-    prog: [
-      [42, 49, 53, 56, 60],
-      [42, 49, 53, 56, 60],
-      [40, 47, 52, 55, 59],
-      [43, 50, 55, 58, 62],
-    ],
-  },
 };
 
+const MASTER = 0.38; // sits behind the effects, never on top of them
+const SCHEDULE_EVERY_MS = 100;
+const LOOKAHEAD_S = 0.3;
+// Browsers wake a background tab's timers about once a second. The host often switches to
+// another window, so queue enough notes there to keep the music from stuttering.
+const HIDDEN_LOOKAHEAD_S = 1.6;
 const STEPS_PER_BAR = 8; // eighth notes in 4/4
 const ACCENT = [1, 0.6, 0.8, 0.6, 0.9, 0.6, 0.8, 0.65]; // per-step velocity feel
 
@@ -77,7 +76,6 @@ class MusicEngine {
   constructor() {
     this.ctx = null;
     this.started = false;
-    this.enabled = true;
     this.state = 'lobby';
     this.intensity = 0.4;
     this.nextNoteTime = 0;
@@ -90,14 +88,13 @@ class MusicEngine {
   _ensure() {
     if (this.ctx) return true;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      this.ctx = new AC();
-      const ctx = this.ctx;
+      const ctx = audioContext();
+      if (!ctx) return false;
+      this.ctx = ctx;
 
       this.master = ctx.createGain();
       this.master.gain.value = 0.0;
-      this.master.connect(ctx.destination);
+      this.master.connect(audioOutput());
 
       this.duckGain = ctx.createGain();
       this.duckGain.gain.value = 1.0;
@@ -180,10 +177,12 @@ class MusicEngine {
   }
 
   _scheduler() {
-    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') return;
     const cfg = STATES[this.state] || STATES.lobby;
     const secPerStep = 60 / (cfg.bpm * 2); // eighth notes
-    while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+    const now = this.ctx.currentTime;
+    if (this.nextNoteTime < now) this.nextNoteTime = now + 0.05; // woke up late: skip, do not catch up
+    while (this.nextNoteTime < now + (document.hidden ? HIDDEN_LOOKAHEAD_S : LOOKAHEAD_S)) {
       const stepInBar = this.step % STEPS_PER_BAR;
       if (stepInBar === 0) {
         this.chordIdx = (this.chordIdx + 1) % cfg.prog.length;
@@ -246,21 +245,21 @@ class MusicEngine {
   }
 
   start() {
-    if (!this.enabled) return;
-    if (!this._ensure()) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    if (this.started) return;
+    if (this.started || !this._ensure()) return;
     this.started = true;
-    const cfg = STATES[this.state] || STATES.lobby;
     this.chordIdx = 0;
-    this._buildPad(cfg.prog[0]);
+    this._buildPad((STATES[this.state] || STATES.lobby).prog[0]);
     this.nextNoteTime = this.ctx.currentTime + 0.1;
-    // fade music in gently — sits behind the SFX, never on top of them
-    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.master.gain.setValueAtTime(this.master.gain.value, this.ctx.currentTime);
-    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.38 : 0, this.ctx.currentTime + 2);
-    this.timer = setInterval(() => this._scheduler(), 30);
+    this._fadeTo(MASTER, 2);
+    this.timer = setInterval(() => this._scheduler(), SCHEDULE_EVERY_MS);
     this.setState(this.state, true);
+  }
+
+  _fadeTo(level, seconds) {
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setValueAtTime(this.master.gain.value, t);
+    this.master.gain.linearRampToValueAtTime(level, t + seconds);
   }
 
   setState(state, force = false) {
@@ -290,6 +289,11 @@ class MusicEngine {
     this.hatGain.gain.setTargetAtTime(cfg.hat * (0.4 + 0.6 * this.intensity), t, 0.4);
   }
 
+  // Steps back for as long as a question's own sound or video is playing.
+  hush(quiet) {
+    if (this.ctx && this.started) this._fadeTo(quiet ? MASTER * 0.12 : MASTER, 0.4);
+  }
+
   // Briefly lower music so a SFX / announcer hit cuts through.
   duck(amount = 0.45, releaseMs = 450) {
     if (!this.ctx || !this.started) return;
@@ -310,21 +314,12 @@ class MusicEngine {
     this.padGain.gain.linearRampToValueAtTime((STATES[this.state] || STATES.lobby).pad, t + 0.9);
   }
 
-  mute(on) {
-    this.enabled = !on;
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.master.gain.cancelScheduledValues(t);
-    this.master.gain.linearRampToValueAtTime(on ? 0 : 0.38, t + 0.3);
-  }
-
   stop() {
-    if (this.timer) { clearInterval(this.timer); this.timer = null; }
-    if (this.ctx && this.master) {
-      const t = this.ctx.currentTime;
-      this.master.gain.linearRampToValueAtTime(0, t + 0.6);
-    }
+    clearInterval(this.timer);
+    this.timer = null;
+    if (this.started) this._fadeTo(0, 0.6);
     this.started = false;
+    this.state = 'lobby';
   }
 }
 

@@ -4,7 +4,7 @@ const teamSchema = new mongoose.Schema(
   {
     id: { type: String, required: true },
     name: { type: String, required: true, maxlength: 30 },
-    color: { type: String, default: '#6366f1' },
+    color: { type: String, default: '#4a1a9e' },
   },
   { _id: false }
 );
@@ -52,14 +52,15 @@ const sessionSchema = new mongoose.Schema(
     questionStartedAt: { type: Date, default: null },
     settings: {
       allowLateJoin: { type: Boolean, default: true },
-      randomizeQuestions: { type: Boolean, default: false },
-      showLeaderboard: { type: Boolean, default: true },
       teamMode: { type: Boolean, default: false },
       teams: { type: [teamSchema], default: [] },
       powerupsEnabled: { type: Boolean, default: true },
     },
     participants: { type: [participantSchema], default: [] },
     answers: { type: [answerSchema], default: [] },
+    // Progress of a game that is still running, used to bring it back after a restart.
+    // Holds the players' secret tokens, so it is never loaded unless asked for by name.
+    live: { type: mongoose.Schema.Types.Mixed, default: undefined, select: false },
     startedAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },
   },
@@ -70,20 +71,8 @@ sessionSchema.methods.publicState = function () {
   return {
     id: this._id.toString(),
     pin: this.pin,
-    quizId: this.quiz.toString(),
     status: this.status,
-    currentQuestion: this.currentQuestion,
-    questionStartedAt: this.questionStartedAt,
     settings: this.settings,
-    participants: this.participants.map((p) => ({
-      id: p._id.toString(),
-      nickname: p.nickname,
-      avatarSeed: p.avatarSeed,
-      teamId: p.teamId,
-      score: p.score,
-      streak: p.streak,
-      disconnected: p.disconnected,
-    })),
   };
 };
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700">
+  <defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="6" dy="-8" stdDeviation="16" flood-color="#000" flood-opacity=".26"/></filter></defs>
+  <circle cx="120" cy="620" r="430" fill="#fff" fill-opacity=".06" filter="url(#s)"/>
+  <rect x="-60" y="500" width="300" height="300" rx="18" transform="rotate(-14 90 650)" fill="#fff" fill-opacity=".06" filter="url(#s)"/>
+</svg>

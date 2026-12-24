@@ -1,82 +1,101 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
+import { CirclePlus, Coins, Gamepad2, House, Library, LogOut } from 'lucide-react';
+import { useDismiss } from '../hooks/useDismiss.js';
+import { api } from '../lib/api.js';
+import { whole } from '../lib/words.js';
 import { useAuthStore } from '../store/auth.js';
 import { Avatar } from './Avatar.jsx';
-import { api } from '../lib/api.js';
 
-export function Layout({ children, hideNav = false }) {
-  const { user, refreshToken, clear } = useAuthStore();
+export const LogoMark = ({ onStage, className = 'h-9 w-9 text-xl' }) => (
+  <span className={clsx('grid shrink-0 place-items-center rounded-xl font-black shadow-edge', onStage ? 'bg-white text-brand' : 'bg-brand text-white', className)} aria-hidden>A</span>
+);
+
+function AccountMenu({ user }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
   const navigate = useNavigate();
 
-  async function handleLogout() {
-    try {
-      await api.post('/auth/logout', { refreshToken });
-    } catch {
-      /* ignore */
-    }
-    clear();
+  useDismiss(ref, open, () => setOpen(false));
+
+  function logOut() {
+    const { refreshToken, signOut } = useAuthStore.getState();
+    // Uses the current login, which signOut() removes right after. Being offline must not keep anybody signed in.
+    api.post('/auth/logout', { refreshToken }).catch(() => {});
+    signOut();
     navigate('/');
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {!hideNav && (
-        <header className="border-b border-white/5 bg-ink-900/60 backdrop-blur-md sticky top-0 z-40">
-          <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-            <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2 font-extrabold text-xl">
-              <span className="w-8 h-8 rounded-lg bg-brand-500 grid place-items-center shadow-lg shadow-brand-500/40">A</span>
-              <span>Arena</span>
-            </Link>
-            {user ? (
-              <nav className="flex items-center gap-2">
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-lg text-sm font-medium ${isActive ? 'bg-white/10' : 'hover:bg-white/5'}`
-                  }
-                >
-                  Dashboard
-                </NavLink>
-                <NavLink
-                  to="/quizzes"
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-lg text-sm font-medium ${isActive ? 'bg-white/10' : 'hover:bg-white/5'}`
-                  }
-                >
-                  Quizzes
-                </NavLink>
-                <NavLink
-                  to="/join"
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-lg text-sm font-medium ${isActive ? 'bg-white/10' : 'hover:bg-white/5'}`
-                  }
-                >
-                  Join Game
-                </NavLink>
-                <div className="ml-3 flex items-center gap-3 pl-3 border-l border-white/10">
-                  <div className="text-right hidden sm:block">
-                    <div className="text-sm font-semibold">{user.displayName || user.username}</div>
-                    <div className="text-xs text-white/50">Lv {user.level} · {user.xp} XP</div>
-                  </div>
-                  <Avatar seed={user.avatarSeed} size={36} />
-                  <button onClick={handleLogout} className="text-sm text-white/60 hover:text-white">
-                    Sign out
-                  </button>
-                </div>
-              </nav>
-            ) : (
-              <nav className="flex items-center gap-3">
-                <Link to="/login" className="text-sm text-white/70 hover:text-white">
-                  Log in
-                </Link>
-                <Link to="/register" className="btn-primary text-sm">
-                  Sign up
-                </Link>
-              </nav>
-            )}
+    <div ref={ref} className="relative ms-1">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Your account" className="grid min-h-11 min-w-11 place-items-center rounded-full transition hover:brightness-95">
+        <Avatar seed={user.avatarSeed} size={40} />
+      </button>
+      {open && (
+        <div className="anim-drop card absolute end-0 top-12 w-60 p-2 shadow-float">
+          <div className="px-3 py-2">
+            <p dir="auto" className="truncate text-left font-bold">{user.displayName || user.username}</p>
+            <p className="hint flex items-center gap-1.5">Level {user.level} · {whole(user.xp)} XP · {whole(user.coins)} <Coins className="h-4 w-4" role="img" aria-label="coins" /></p>
           </div>
-        </header>
+          <button type="button" onClick={logOut} className="btn-ghost w-full justify-start px-3"><LogOut className="h-5 w-5" aria-hidden />Log out</button>
+        </div>
       )}
-      <main className="flex-1">{children}</main>
+    </div>
+  );
+}
+
+const PAGES = [
+  { to: '/dashboard', label: 'Home', Icon: House },
+  { to: '/quizzes', label: 'Quizzes', Icon: Library, end: true },
+  { to: '/join', label: 'Join', Icon: Gamepad2 },
+];
+const topLink = ({ isActive }) => clsx('btn-ghost px-3', isActive && 'bg-brand-soft text-brand');
+const tab = ({ isActive }) => clsx('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold', isActive ? 'text-brand' : 'text-ink-soft');
+
+const TABBED = ['/dashboard', '/quizzes']; // in the editor or while setting up a game they would only be in the way
+
+/** On a phone the pages are one thumb away, at the bottom. */
+const TabBar = () => (
+  <nav aria-label="Pages" className="tab-bar light sticky bottom-0 z-40 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+    {[...PAGES, { to: '/quizzes/new', label: 'Create', Icon: CirclePlus }].map(({ to, label, Icon, end }) => (
+      <NavLink key={to} to={to} end={end} className={tab}><Icon className="h-6 w-6" aria-hidden />{label}</NavLink>
+    ))}
+  </nav>
+);
+
+/**
+ * Frame of every page outside a running game. `stage`: visitors and players stand on the violet stage;
+ * without it, the light pages where quizzes are managed. `minimal` leaves only the logo, for steps that
+ * should not be left by accident.
+ */
+export function Layout({ children, stage = false, minimal = false }) {
+  const user = useAuthStore((s) => s.user);
+  const { pathname } = useLocation();
+  return (
+    <div className={clsx('flex min-h-dvh flex-col', !stage && 'app-page light bg-page')}>
+      <header className={clsx('relative z-40 pt-[env(safe-area-inset-top)]', !stage && 'border-b border-line bg-white')}>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
+          <Link to={user ? '/dashboard' : '/'} aria-label="Arena" className="flex items-center gap-2 rounded-xl text-2xl font-black tracking-tight">
+            <LogoMark onStage={stage} />Arena
+          </Link>
+          {!minimal && (user ? (
+            <div className="flex items-center gap-1">
+              <nav aria-label="Pages" className="hidden gap-1 sm:flex">
+                {PAGES.map(({ to, label }) => <NavLink key={to} to={to} className={topLink}>{label}</NavLink>)}
+              </nav>
+              <AccountMenu user={user} />
+            </div>
+          ) : (
+            <nav className="flex items-center gap-1 sm:gap-2">
+              <Link to="/login" className="btn-ghost whitespace-nowrap px-2 sm:px-3">Log in</Link>
+              <Link to="/register" className="btn-secondary whitespace-nowrap px-3 sm:px-4">Sign up</Link>
+            </nav>
+          ))}
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col">{children}</main>
+      {TABBED.includes(pathname) && <TabBar />}
     </div>
   );
 }

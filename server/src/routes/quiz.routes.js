@@ -6,6 +6,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/error.js';
 
 const router = Router();
+const MAX_QUESTIONS = 300;
 
 const choiceInput = z.object({ text: z.string().min(1).max(200), correct: z.boolean() });
 const orderingItemInput = z.object({ text: z.string().min(1).max(200), subtitle: z.string().max(100).optional().default('') });
@@ -89,20 +90,41 @@ const questionInput = z
   });
 
 const quizCreateSchema = z.object({
+  id: z.string().regex(/^[0-9a-f]{24}$/).optional(), // drawn by the page, so that sending a new quiz twice makes one quiz
+  savedBy: z.string().max(40).optional(), // `<open editor>.<number of its Save>`
   title: z.string().min(1).max(120),
   description: z.string().max(500).optional().default(''),
   visibility: z.enum(['private', 'public']).default('private'),
-  coverColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#6366f1'),
+  coverColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#4a1a9e'),
   tags: z.array(z.string().max(24)).max(10).default([]),
-  questions: z.array(questionInput).default([]),
+  // Counted before they are read, so nobody can keep the server busy with half a million of them.
+  questions: z.array(z.unknown()).max(MAX_QUESTIONS).pipe(z.array(questionInput)).default([]),
 });
 
-const quizUpdateSchema = quizCreateSchema.partial();
+// `basedOn`: when the version was saved that these changes were made to.
+const quizUpdateSchema = quizCreateSchema.omit({ id: true }).partial().extend({ basedOn: z.string().max(40).nullish() });
+
+/**
+ * Has somebody else saved the quiz since these changes were begun? An editor may always go on from its own last
+ * Save: on weak wifi that one arrives and only the reply gets lost.
+ */
+function changedMeanwhile(quiz, { basedOn, savedBy }) {
+  const editor = (name) => name?.split('.')[0];
+  return basedOn !== quiz.updatedAt.toISOString() && !(editor(savedBy) && editor(savedBy) === editor(quiz.savedBy));
+}
+const CHANGED = { error: 'This quiz has been saved from somewhere else in the meantime', code: 'CHANGED' };
+
+/** For lists: everything a card shows, without sending every question of every quiz. */
+async function listQuizzes(filter, sort, limit) {
+  const quizzes = await Quiz.find(filter)
+    .select('owner title description visibility coverColor playCount tags createdAt updatedAt questions._id')
+    .sort(sort).limit(limit).lean();
+  return quizzes.map(({ _id, __v, questions, ...rest }) => ({ id: _id.toString(), ...rest, questionCount: questions?.length || 0 }));
+}
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
-    const quizzes = await Quiz.find({ owner: req.user._id }).sort({ updatedAt: -1 }).limit(100);
-    res.json({ quizzes: quizzes.map((q) => q.toPublicJSON()) });
+    res.json({ quizzes: await listQuizzes({ owner: req.user._id }, { updatedAt: -1 }, 100) });
   } catch (err) { next(err); }
 });
 
@@ -111,8 +133,7 @@ router.get('/public', async (req, res, next) => {
     const q = (req.query.q || '').toString().trim();
     const filter = { visibility: 'public' };
     if (q) filter.$text = { $search: q };
-    const quizzes = await Quiz.find(filter).sort({ playCount: -1, updatedAt: -1 }).limit(50);
-    res.json({ quizzes: quizzes.map((x) => x.toPublicJSON()) });
+    res.json({ quizzes: await listQuizzes(filter, { playCount: -1, updatedAt: -1 }, 50) });
   } catch (err) { next(err); }
 });
 
@@ -129,7 +150,16 @@ router.get('/:id', requireAuth, async (req, res, next) => {
 
 router.post('/', requireAuth, validate(quizCreateSchema), async (req, res, next) => {
   try {
-    const quiz = await Quiz.create({ ...req.body, owner: req.user._id });
+    const { id, ...fields } = req.body;
+    const sentBefore = id && await Quiz.findById(id);
+    if (sentBefore) {
+      if (sentBefore.owner.toString() !== req.user._id.toString()) return res.status(403).json({ error: 'Not allowed' });
+      if (changedMeanwhile(sentBefore, fields)) return res.status(409).json(CHANGED);
+      Object.assign(sentBefore, fields);
+      await sentBefore.save();
+      return res.json({ quiz: sentBefore.toPublicJSON() });
+    }
+    const quiz = await Quiz.create({ ...fields, ...(id && { _id: id }), owner: req.user._id });
     res.status(201).json({ quiz: quiz.toPublicJSON() });
   } catch (err) { next(err); }
 });
@@ -140,7 +170,9 @@ router.put('/:id', requireAuth, validate(quizUpdateSchema), async (req, res, nex
     const quiz = await Quiz.findById(req.params.id);
     if (!quiz) return res.status(404).json({ error: 'Quiz not found' });
     if (quiz.owner.toString() !== req.user._id.toString()) return res.status(403).json({ error: 'Not allowed' });
-    Object.assign(quiz, req.body);
+    const { basedOn, ...fields } = req.body;
+    if (basedOn && changedMeanwhile(quiz, req.body)) return res.status(409).json(CHANGED);
+    Object.assign(quiz, { savedBy: '' }, fields);
     await quiz.save();
     res.json({ quiz: quiz.toPublicJSON() });
   } catch (err) { next(err); }
@@ -168,7 +200,7 @@ router.post('/:id/duplicate', requireAuth, async (req, res, next) => {
 
     const data = original.toObject();
     delete data._id; delete data.__v;
-    delete data.createdAt; delete data.updatedAt;
+    delete data.createdAt; delete data.updatedAt; delete data.savedBy;
     data.owner = req.user._id;
     data.title = `${original.title} (copy)`;
     data.visibility = 'private';

@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { env } from './config/env.js';
@@ -20,8 +21,8 @@ export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  // CSP tuned for the SPA: hashed local bundles, data-URI audio/avatars,
-  // quiz media from any https host, the QR-code service, and websockets.
+  // CSP tuned for the SPA: hashed local bundles and fonts, quiz media from any https host,
+  // and websockets.
   app.use(helmet({
     contentSecurityPolicy: {
       useDefaults: true,
@@ -32,6 +33,9 @@ export function createApp() {
         'media-src': ["'self'", 'data:', 'blob:', 'https:'],
         'connect-src': ["'self'", 'ws:', 'wss:', 'data:', 'blob:'],
         'font-src': ["'self'", 'data:'],
+        // Railway already serves https. Forcing it here would break running the same build
+        // from a laptop on the local wifi, where there is no certificate.
+        'upgrade-insecure-requests': null,
       },
     },
     crossOriginEmbedderPolicy: false,
@@ -43,17 +47,20 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '256kb' }));
+  app.use(compression());
+  app.use(express.json({ limit: '512kb' }));
   app.use(cookieParser());
-  if (env.NODE_ENV !== 'test') app.use(morgan('dev'));
+  if (env.NODE_ENV !== 'test') app.use('/api', morgan(env.NODE_ENV === 'production' ? 'tiny' : 'dev'));
 
-  const limiter = rateLimit({
+  const limit = (max) => rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
-    max: env.RATE_LIMIT_MAX,
+    max,
     standardHeaders: true,
     legacyHeaders: false,
+    message: { error: 'Too many requests. Please wait a minute and try again' },
   });
-  app.use('/api', limiter);
+  app.use('/api', limit(env.RATE_LIMIT_MAX));
+  app.use(['/api/v1/auth/login', '/api/v1/auth/register'], limit(env.AUTH_RATE_LIMIT_MAX));
 
   app.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
 
@@ -62,12 +69,14 @@ export function createApp() {
   app.use('/api/v1/sessions', sessionRoutes);
 
   // Production: serve the built client (single-service deploy, e.g. Railway).
-  // Hashed assets get long cache; index.html stays fresh so deploys show up.
+  // Hashed assets never change, so they are cached for good; index.html stays fresh so deploys show up.
   const clientDist = path.resolve(__dirname, '../../client/dist');
   if (fs.existsSync(clientDist)) {
+    app.use('/assets', express.static(path.join(clientDist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.use(express.static(clientDist, { index: false, maxAge: '7d' }));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) return next();
+      // Only pages fall back to the app. A missing file must be a 404, not a page of HTML.
+      if (/^\/(api|socket\.io)\//.test(req.path) || path.extname(req.path)) return next();
       res.set('Cache-Control', 'no-cache');
       res.sendFile(path.join(clientDist, 'index.html'));
     });

@@ -1,19 +1,16 @@
 {
-  "name": "Arena · Real-time Quiz Platform",
+  "name": "Arena: live quizzes",
   "short_name": "Arena",
   "description": "Host and play live multiplayer quizzes in real time.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b0d1a",
-  "theme_color": "#0b0d1a",
+  "background_color": "#4a1a9e",
+  "theme_color": "#4a1a9e",
   "icons": [
-    {
-      "src": "/arena-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/arena-icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

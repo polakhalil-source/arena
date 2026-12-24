@@ -1,196 +1,102 @@
-import {
-  GameStore, loadGame, addParticipant, removeParticipantBySocket,
-  submitAnswer, renameParticipant, setParticipantTeam, hostRoom, playerRoom, view,
-} from '../services/game.service.js';
-import { validateActivation, applyPowerCard, POWER_CARDS } from '../services/powerups.service.js';
+import { GameError, GameStore, addReaction, flow, gameFor, peekRoom, people, playerRoom, takenAvatars, view } from '../services/game.service.js';
+import { POWER_CARDS, playCard } from '../services/powerups.service.js';
+import { userIdFrom } from '../utils/jwt.js';
+import { safeOn } from './safe-on.js';
+
+const REACTIONS = ['😂', '😮', '😎', '🔥', '👏', '❤️', '😭', '🎉', '🤔', '💀'];
+const REACT_EVERY_MS = 500;
 
 export function registerPlayHandlers(io, socket) {
-  socket.on('play:peek', async ({ pin }, ack) => {
-    try {
-      const game = await loadGame(pin);
-      if (!game) return ack?.({ error: 'Session not found' });
-      ack?.({
-        ok: true,
-        state: {
-          status: game.status, quizTitle: game.quiz.title, coverColor: game.quiz.coverColor,
-          teamMode: !!game.settings?.teamMode, teams: game.settings?.teams || [],
-        },
-        participants: view.participantsPublic(game),
-        takenAvatars: view.takenAvatars(io, game),
-      });
-    } catch (err) { ack?.({ error: err.message }); }
+  /** The game and player behind this socket. */
+  const me = () => {
+    const game = GameStore.get(socket.data.playPin);
+    const p = game && people.findBySocket(game, socket.id);
+    if (!p) throw new GameError('You are not in this game any more', 'NOT_JOINED');
+    return { game, p };
+  };
+
+  const stopPeeking = () => {
+    if (socket.data.peekPin) socket.leave(peekRoom(socket.data.peekPin));
+    socket.data.peekPin = null;
+  };
+
+  const leaveGame = () => {
+    const game = GameStore.get(socket.data.playPin);
+    socket.data.playPin = null;
+    if (!game) return;
+    socket.leave(playerRoom(game.pin));
+    const p = people.findBySocket(game, socket.id);
+    if (p) people.playerLeft(io, game, p);
+  };
+
+  // Somebody is choosing a name, avatar or team: give them live counts, and tell a
+  // returning player that their seat is still there.
+  safeOn(socket, 'play:peek', async ({ pin, token }) => {
+    const game = await gameFor(socket, pin);
+    const mine = people.findByToken(game, token);
+    if (game.status === 'finished' && !mine) throw new GameError('This game has already ended', 'ENDED');
+    stopPeeking();
+    socket.data.peekPin = game.pin;
+    socket.join(peekRoom(game.pin));
+    return {
+      ok: true, state: view.publicState(game), ...view.roomSummary(game),
+      takenAvatars: takenAvatars(game),
+      locked: game.status !== 'lobby' && game.settings?.allowLateJoin === false,
+      me: mine ? { nickname: mine.nickname, avatarId: mine.avatarId, score: mine.score } : null,
+    };
+  });
+  safeOn(socket, 'play:unpeek', () => stopPeeking());
+
+  safeOn(socket, 'play:join', async ({ pin, token, nickname, avatarId, teamId, accessToken }) => {
+    const game = await gameFor(socket, pin);
+    if (socket.data.playPin && socket.data.playPin !== game.pin) leaveGame();
+    // null: a guest, even if somebody else was logged in when this connection opened. Missing: the page could not tell.
+    const userId = accessToken === undefined ? socket.userId : userIdFrom(accessToken);
+    const { participant: p, token: seat } = people.joinGame(io, game, socket, { token, nickname, avatarId, teamId, userId });
+    socket.data.peekPin = null;
+    const team = people.findTeam(game, p.teamId);
+    return {
+      ok: true, token: seat,
+      participant: {
+        id: p.id, nickname: p.nickname, avatarSeed: p.avatarSeed, avatarId: p.avatarId, teamId: p.teamId,
+        score: p.score, streak: p.streak, team: team ? { id: team.id, name: team.name, color: team.color } : null,
+      },
+      state: view.publicState(game), ...view.playerSnapshot(game, p),
+      powerups: p.powerups, shields: p.shields, doubleNext: Boolean(p.pendingDoubleOrNothing), powerCardDefs: POWER_CARDS, hostOnline: game.hostSockets.size > 0,
+      frozenMs: Math.max(0, p.frozenUntil - Date.now()),
+    };
   });
 
-  socket.on('play:join', async ({ pin, nickname, avatarId, teamId }, ack) => {
-    try {
-      const game = await loadGame(pin);
-      if (!game) return ack?.({ error: 'Session not found' });
-      // Check if this is a rejoin (existing player with disconnected socket)
-      const cleanedLower = (nickname || '').trim().toLowerCase();
-      const isRejoin = game.nicknameSet.has(cleanedLower) &&
-        [...game.participants.values()].some((p) => p.nickname.toLowerCase() === cleanedLower && (!p.socketId || !io.sockets.sockets.has(p.socketId)));
-      if (game.status !== 'lobby' && !game.settings?.allowLateJoin && !isRejoin) return ack?.({ error: 'Game already in progress' });
-      const participant = await addParticipant(io, game, { nickname, socketId: socket.id, userId: socket.userId || null, avatarId, teamId });
-      // Clear disconnected flag on rejoin
-      participant.disconnected = false;
-      socket.join(playerRoom(pin));
-      socket.data.role = 'player';
-      socket.data.pin = pin;
-      socket.data.participantId = participant.id;
-      const team = participant.teamId ? game.settings.teams.find((t) => t.id === participant.teamId) : null;
-      // Build current state — include active question if mid-game
-      const stateBase = {
-        status: game.status, quizTitle: game.quiz.title, coverColor: game.quiz.coverColor,
-        teamMode: !!game.settings?.teamMode, teams: game.settings?.teams || [],
-      };
-      let activeQuestion = null;
-      if (game.status === 'question' && game.currentQuestion >= 0) {
-        const q = game.quiz.questions[game.currentQuestion];
-        activeQuestion = {
-          question: view.sanitizeQuestionForPlayers(q, game.currentQuestion, game.quiz.questions.length),
-          startedAt: game.questionStartedAt,
-        };
-      }
-      ack?.({
-        ok: true,
-        rejoined: isRejoin,
-        participant: {
-          id: participant.id, nickname: participant.nickname,
-          avatarSeed: participant.avatarSeed, avatarId: participant.avatarId,
-          teamId: participant.teamId, score: participant.score || 0, streak: participant.streak || 0,
-          team: team ? { id: team.id, name: team.name, color: team.color } : null,
-        },
-        state: stateBase,
-        activeQuestion,
-        powerups: participant.powerups || [],
-        shields: participant.shields || 0,
-        powerCardDefs: POWER_CARDS,
-      });
-      const update = { participants: view.participantsPublic(game), teams: game.settings?.teams || [] };
-      io.to(hostRoom(pin)).emit('lobby:update', update);
-      io.to(playerRoom(pin)).emit('lobby:update', update);
-    } catch (err) { ack?.({ error: err.message }); }
+  safeOn(socket, 'play:leave', () => leaveGame());
+
+  safeOn(socket, 'play:answer', (response) => {
+    const { game, p } = me();
+    return flow.submitAnswer(io, game, p, response);
   });
 
-  socket.on('play:react', ({ emoji }, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      const p = [...game.participants.values()].find((x) => x.socketId === socket.id);
-      if (!p) return ack?.({ error: 'Not joined' });
-      const allowed = ['😂', '😮', '😎', '🔥', '👏', '❤️', '😭', '🎉', '🤔', '💀'];
-      const e = allowed.includes(emoji) ? emoji : '🎉';
-      const burst = { emoji: e, nickname: p.nickname, avatarId: p.avatarId };
-      io.to(hostRoom(pin)).emit('reaction:burst', burst);
-      io.to(playerRoom(pin)).emit('reaction:burst', burst);
-      ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
+  safeOn(socket, 'play:react', ({ emoji }) => {
+    const { game, p } = me();
+    if (Date.now() - p.lastReactAt < REACT_EVERY_MS) return;
+    p.lastReactAt = Date.now();
+    if (REACTIONS.includes(emoji)) addReaction(io, game, { emoji, nickname: p.nickname, by: p.id });
   });
 
-  socket.on('play:rename', (payload, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.status !== 'lobby') return ack?.({ error: 'You can only rename in the lobby' });
-      const p = [...game.participants.values()].find((x) => x.socketId === socket.id);
-      if (!p) return ack?.({ error: 'Not joined' });
-      const res = renameParticipant(io, game, p.id, payload?.nickname);
-      ack?.(res);
-    } catch (err) { ack?.({ error: err.message }); }
+  safeOn(socket, 'power:targets', () => {
+    const { game, p } = me();
+    return {
+      ok: true,
+      players: view.ranking(game).filter((x) => x !== p && view.isOnline(x) && !x.hasAnswered)
+        .map((x) => ({ id: x.id, nickname: x.nickname, avatarId: x.avatarId, score: x.score })),
+    };
   });
 
-  socket.on('play:team', ({ teamId } = {}, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      const p = [...game.participants.values()].find((x) => x.socketId === socket.id);
-      if (!p) return ack?.({ error: 'Not joined' });
-      const res = setParticipantTeam(io, game, p, teamId);
-      ack?.(res);
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('play:answer', (payload, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      const participant = [...game.participants.values()].find((p) => p.socketId === socket.id);
-      if (!participant) return ack?.({ error: 'Not joined' });
-      const result = submitAnswer(io, game, participant, payload || {});
-      ack?.(result);
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('power:activate', ({ cardId, targetId } = {}, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.settings?.powerupsEnabled === false) return ack?.({ error: 'Power-ups are disabled in this game' });
-      const participant = [...game.participants.values()].find((p) => p.socketId === socket.id);
-      if (!participant) return ack?.({ error: 'Not joined' });
-      const currentQuestion = game.quiz.questions[game.currentQuestion];
-      const validation = validateActivation(game, participant, cardId, currentQuestion);
-      if (!validation.ok) return ack?.({ error: validation.error });
-      const result = applyPowerCard(io, game, participant, validation.card, validation.def, targetId);
-      // Send updated inventory back to player
-      ack?.({ ...result, powerups: participant.powerups || [] });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('power:inventory', (_, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      const participant = [...game.participants.values()].find((p) => p.socketId === socket.id);
-      if (!participant) return ack?.({ error: 'Not joined' });
-      ack?.({ ok: true, powerups: participant.powerups || [], shields: participant.shields || 0 });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('play:leave', (_, ack) => {
-    try {
-      const pin = socket.data?.pin;
-      const game = pin && GameStore.get(pin);
-      if (game) {
-        removeParticipantBySocket(game, socket.id);
-        socket.leave(playerRoom(pin));
-        const update = { participants: view.participantsPublic(game), teams: game.settings?.teams || [] };
-        io.to(hostRoom(pin)).emit('lobby:update', update);
-        io.to(playerRoom(pin)).emit('lobby:update', update);
-      }
-      socket.data.role = null; socket.data.pin = null;
-      ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
+  safeOn(socket, 'power:activate', ({ cardId, targetId }) => {
+    const { game, p } = me();
+    return playCard(io, game, p, cardId, targetId);
   });
 
   socket.on('disconnect', () => {
-    if (socket.data?.role !== 'player') return;
-    const pin = socket.data.pin;
-    const game = pin && GameStore.get(pin);
-    if (!game) return;
-    if (game.status === 'lobby') {
-      // In lobby: fully remove (so they can rejoin fresh with a new score)
-      const removed = removeParticipantBySocket(game, socket.id);
-      if (removed) {
-        const update = { participants: view.participantsPublic(game), teams: game.settings?.teams || [] };
-        io.to(hostRoom(pin)).emit('lobby:update', update);
-        io.to(playerRoom(pin)).emit('lobby:update', update);
-      }
-    } else {
-      // Mid-game: keep participant data (score, streak, etc.) so they can rejoin with the same nickname
-      const p = [...game.participants.values()].find((x) => x.socketId === socket.id);
-      if (p) {
-        p.socketId = null;
-        p.disconnected = true;
-        const update = { participants: view.participantsPublic(game), teams: game.settings?.teams || [] };
-        io.to(hostRoom(pin)).emit('lobby:update', update);
-      }
-    }
+    const game = GameStore.get(socket.data.playPin);
+    if (game) people.playerDisconnected(io, game, socket.id);
   });
 }

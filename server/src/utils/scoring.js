@@ -1,5 +1,7 @@
+import { idOf, sealedIdOf } from './ids.js';
+
 export function calculateScore({ type, correct, partial = 1, responseMs, timeLimitSec, basePoints, streak, multiplier = 1 }) {
-  if (!correct) return 0;
+  if (!correct && !(partial > 0)) return 0;
   const mult = Math.max(1, Math.floor(Number(multiplier)) || 1);
   if (type === 'draw' || type === 'poll') {
     // Participation-based: flat points * partial, no speed bonus, no streak
@@ -22,11 +24,41 @@ export function levelFromXp(xp) {
   return level;
 }
 
+// Phone keyboards rarely produce hamzas, final ya or ta marbuta the way they were written in
+// the quiz, and add invisible marks and full stops of their own. Unless the author asks for an
+// exact match, all of these spellings are the same answer.
+const fold = (v) => v
+  .toLowerCase()
+  .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // diacritics and tatweel
+  .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627') // alef forms
+  .replace(/[\u0624\u0621](?=\u0648)/g, '\u0626') // مسؤول and مسئول
+  .replace(/\u0624/g, '\u0648') // waw with hamza
+  .replace(/[\u0649\u0626]/g, '\u064A') // alef maqsura, ya with hamza
+  .replace(/\u0621/g, '') // a hamza on its own is the first thing to be left out
+  .replace(/\u0629/g, '\u0647') // ta marbuta -> ha
+  .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+  // Signs that belong to a number stay: 3.5 is not 35 and -5 is not 5.
+  .replace(/(?<=\d)[,\u066C](?=\d{3}(?!\d))/g, '')
+  .replace(/(?<=\d)[,\u060C\u066B](?=\d)/g, '.')
+  .replace(/(?<!\d)\.|\.(?!\d)/g, ' ')
+  .replace(/(?<=\p{L})[-_\u2013\u2014](?=\p{L})/gu, ' ')
+  .replace(/['\u2018\u2019`]/g, '')
+  .replace(/[,;:!?"()[\]{}\u2026\u00AB\u00BB\u201C\u201D\u060C\u061B\u061F]/g, ' ');
+
+const tidy = (v) => v.replace(/\s+/g, ' ').trim();
+const joinWaw = (v) => v.replace(/(^| )\u0648 (?=\S)/g, '$1\u0648'); // "الخبز و الخمر" is "الخبز والخمر"
+/** What a phone sent as text. Anything else than text counts as nothing. */
+const typedText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 200) : '');
+
 export function normaliseTyped(s, caseSensitive) {
-  let v = String(s || '').trim().replace(/\s+/g, ' ');
-  if (!caseSensitive) v = v.toLowerCase();
-  return v;
+  const v = tidy(typedText(s).normalize('NFKC').replace(/[\u200B-\u200F\u061C\u202A-\u202E\u2066-\u2069\uFEFF]/g, ''));
+  // An answer made only of punctuation, such as "?", has to survive.
+  return caseSensitive ? v : joinWaw(tidy(fold(v))) || v;
 }
+
+const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+const oneDecimal = (n) => Math.round(Math.max(0, Math.min(100, n)) * 10) / 10;
 
 function pointInRect(px, py, rect) {
   return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
@@ -45,7 +77,7 @@ function sanitizeStrokes(raw) {
       const x = Number(Array.isArray(p) ? p[0] : p?.x);
       const y = Number(Array.isArray(p) ? p[1] : p?.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      points.push([Math.max(0, Math.min(100, x)), Math.max(0, Math.min(100, y))]);
+      points.push([oneDecimal(x), oneDecimal(y)]);
     }
     if (points.length === 0) continue;
     strokes.push({ color, size, points });
@@ -53,110 +85,105 @@ function sanitizeStrokes(raw) {
   return strokes;
 }
 
-/** Grade response. Returns { correct, partial, plus echo fields }. */
+const byId = (docs, name = idOf) => new Map(docs.map((doc) => [name(doc), doc]));
+
+/**
+ * Grades an answer: { correct, partial, and what the player chose }. The choice is always built from
+ * the question itself. What a phone sent is never passed on as it came: it ends up on other screens
+ * and in the database.
+ */
 export function gradeAnswer(question, response) {
-  if (question.type === 'mcq' || question.type === 'truefalse') {
-    const choiceId = response?.choiceId;
-    const choice = question.choices.find((c) => c._id.toString() === String(choiceId));
-    return { correct: !!choice?.correct, partial: 1, choiceIds: choiceId ? [String(choiceId)] : [] };
+  const { type } = question;
+  if (type === 'mcq' || type === 'truefalse') {
+    const choice = byId(question.choices).get(response?.choiceId);
+    const correct = Boolean(choice?.correct);
+    return { correct, partial: correct ? 1 : 0, choiceIds: choice ? [idOf(choice)] : [] };
   }
-  if (question.type === 'poll') {
-    const choiceId = response?.choiceId;
-    const valid = question.choices.some((c) => c._id.toString() === String(choiceId));
-    return { correct: valid, partial: valid ? 0.5 : 0, choiceIds: valid ? [String(choiceId)] : [], isPoll: true };
+  if (type === 'poll') {
+    const choice = byId(question.choices).get(response?.choiceId);
+    return { correct: Boolean(choice), partial: choice ? 0.5 : 0, choiceIds: choice ? [idOf(choice)] : [] };
   }
-  if (question.type === 'multi') {
-    const picked = new Set((response?.choiceIds || []).map(String));
-    const correctIds = new Set(question.choices.filter((c) => c.correct).map((c) => c._id.toString()));
-    const wrongIds = new Set(question.choices.filter((c) => !c.correct).map((c) => c._id.toString()));
-    if (picked.size === 0) return { correct: false, partial: 0, choiceIds: [] };
-    let pickedCorrect = 0, pickedWrong = 0;
-    for (const id of picked) {
-      if (correctIds.has(id)) pickedCorrect += 1;
-      else if (wrongIds.has(id)) pickedWrong += 1;
-    }
-    const exact = pickedCorrect === correctIds.size && pickedWrong === 0;
-    if (exact) return { correct: true, partial: 1, choiceIds: [...picked] };
-    const partial = Math.max(0, pickedCorrect / Math.max(1, correctIds.size) - pickedWrong / Math.max(1, wrongIds.size));
-    return { correct: partial > 0, partial, choiceIds: [...picked] };
+  if (type === 'multi') {
+    const choices = byId(question.choices);
+    const picked = [...new Set(list(response?.choiceIds, 6).map((id) => choices.get(id)).filter(Boolean))];
+    if (!picked.length) return { correct: false, partial: 0, choiceIds: [] };
+    const right = picked.filter((c) => c.correct).length;
+    const wrong = picked.length - right;
+    const allRight = question.choices.filter((c) => c.correct).length;
+    const allWrong = question.choices.length - allRight;
+    const correct = right === allRight && wrong === 0;
+    // Partly right earns part of the points, but it is not a correct answer: no streak, no "fastest".
+    const partial = correct ? 1 : Math.max(0, right / Math.max(1, allRight) - wrong / Math.max(1, allWrong));
+    return { correct, partial, choiceIds: picked.map(idOf) };
   }
-  if (question.type === 'typing') {
+  if (type === 'typing') {
     const submitted = normaliseTyped(response?.text, question.caseSensitive);
     if (!submitted) return { correct: false, partial: 0, text: '' };
     const accepted = (question.acceptedAnswers || []).map((a) => normaliseTyped(a, question.caseSensitive));
     const ok = accepted.includes(submitted);
-    return { correct: ok, partial: ok ? 1 : 0, text: response?.text || '' };
+    return { correct: ok, partial: ok ? 1 : 0, text: typedText(response.text) };
   }
-  if (question.type === 'ordering') {
-    const submitted = (response?.order || []).map(String);
-    const correctOrder = question.items.map((it) => it._id.toString());
-    if (submitted.length !== correctOrder.length) return { correct: false, partial: 0, order: submitted };
-    let matches = 0;
-    for (let i = 0; i < correctOrder.length; i += 1) if (submitted[i] === correctOrder[i]) matches += 1;
-    const partial = matches / correctOrder.length;
-    return { correct: partial === 1, partial, order: submitted };
+  if (type === 'ordering') {
+    const items = byId(question.items, sealedIdOf);
+    const order = list(response?.order, 8).map((id) => items.get(id));
+    const hits = question.items.filter((it, i) => order[i]?.text === it.text); // two items that read the same are interchangeable
+    const partial = hits.length / question.items.length;
+    return { correct: partial === 1, partial, order: order.filter(Boolean).map(idOf), hits: hits.map(idOf) };
   }
-  if (question.type === 'match') {
-    const sub = response?.matches || [];
-    const validPairIds = new Set(question.pairs.map((p) => p._id.toString()));
-    const usedLeft = new Set(), usedRight = new Set();
-    let correctCount = 0;
-    for (const m of sub) {
-      const L = String(m?.leftPairId || ''), R = String(m?.rightPairId || '');
-      if (!validPairIds.has(L) || !validPairIds.has(R)) continue;
-      if (usedLeft.has(L) || usedRight.has(R)) continue;
-      usedLeft.add(L); usedRight.add(R);
-      if (L === R) correctCount += 1;
+  if (type === 'match') {
+    const lefts = byId(question.pairs);
+    const rights = byId(question.pairs, sealedIdOf);
+    const matches = [];
+    const hits = [];
+    for (const m of list(response?.matches, 6)) {
+      const left = lefts.get(m?.leftPairId);
+      const right = rights.get(m?.rightPairId);
+      if (!left || !right) continue;
+      lefts.delete(m.leftPairId); // each of them only once
+      rights.delete(m.rightPairId);
+      matches.push({ leftPairId: idOf(left), rightPairId: idOf(right) });
+      if (left.right.trim() === right.right.trim()) hits.push(idOf(left)); // two pairs may share the same right side
     }
-    const partial = correctCount / question.pairs.length;
-    return { correct: partial === 1, partial, matches: sub };
+    const partial = hits.length / question.pairs.length;
+    return { correct: partial === 1, partial, matches, hits };
   }
-  if (question.type === 'fillblank') {
-    const submitted = response?.blanks || [];
-    let matches = 0;
-    const echo = [];
-    for (let i = 0; i < question.blanks.length; i += 1) {
+  if (type === 'fillblank') {
+    const submitted = list(response?.blanks, 6);
+    const blankResults = question.blanks.map((b, i) => {
       const text = normaliseTyped(submitted[i], question.caseSensitive);
-      const accepted = (question.blanks[i].acceptedAnswers || []).map((a) => normaliseTyped(a, question.caseSensitive));
-      const ok = !!text && accepted.includes(text);
-      if (ok) matches += 1;
-      echo.push(submitted[i] || '');
-    }
-    const partial = matches / Math.max(1, question.blanks.length);
-    return { correct: partial === 1, partial, blanks: echo };
+      return Boolean(text) && (b.acceptedAnswers || []).some((a) => normaliseTyped(a, question.caseSensitive) === text);
+    });
+    const partial = blankResults.filter(Boolean).length / Math.max(1, question.blanks.length);
+    return { correct: partial === 1, partial, blanks: question.blanks.map((_, i) => typedText(submitted[i])), blankResults };
   }
-  if (question.type === 'hotspot') {
-    const clicks = (response?.clicks || []).filter((c) => Number.isFinite(c?.x) && Number.isFinite(c?.y));
-    const hitHotspotIds = new Set();
-    for (const c of clicks) {
-      for (const h of question.hotspots) {
-        if (pointInRect(c.x, c.y, h)) hitHotspotIds.add(h._id.toString());
-      }
-    }
-    const partial = hitHotspotIds.size / Math.max(1, question.hotspots.length);
+  if (type === 'hotspot') {
+    // One marker per region: covering the whole picture with taps is not an answer.
+    const clicks = list(response?.clicks, question.hotspots.length)
+      .filter((c) => Number.isFinite(c?.x) && Number.isFinite(c?.y))
+      .map((c) => ({ x: oneDecimal(c.x), y: oneDecimal(c.y) }));
+    const found = question.hotspots.filter((h) => clicks.some((c) => pointInRect(c.x, c.y, h)));
+    const partial = found.length / Math.max(1, question.hotspots.length);
     return { correct: partial === 1, partial, clicks };
   }
-  if (question.type === 'classify') {
-    const sub = response?.classifications || [];
-    const correctMap = new Map();
-    const categoryIds = question.categories.map((c) => c._id.toString());
-    for (const it of question.classifyItems) correctMap.set(it._id.toString(), categoryIds[it.categoryIdx]);
-    let matches = 0;
-    const usedItems = new Set();
-    for (const c of sub) {
-      const itemId = String(c?.itemId || ''), categoryId = String(c?.categoryId || '');
-      if (!correctMap.has(itemId) || usedItems.has(itemId)) continue;
-      usedItems.add(itemId);
-      if (correctMap.get(itemId) === categoryId) matches += 1;
+  if (type === 'classify') {
+    const items = byId(question.classifyItems);
+    const categories = byId(question.categories);
+    const classifications = [];
+    const hits = [];
+    for (const c of list(response?.classifications, 12)) {
+      const item = items.get(c?.itemId);
+      const category = categories.get(c?.categoryId);
+      if (!item || !category) continue;
+      items.delete(c.itemId);
+      classifications.push({ itemId: idOf(item), categoryId: idOf(category) });
+      if (category === question.categories[item.categoryIdx]) hits.push(idOf(item));
     }
-    const partial = matches / Math.max(1, question.classifyItems.length);
-    return { correct: partial === 1, partial, classifications: sub };
+    const partial = hits.length / Math.max(1, question.classifyItems.length);
+    return { correct: partial === 1, partial, classifications, hits };
   }
-  if (question.type === 'draw') {
+  if (type === 'draw') {
     const strokes = sanitizeStrokes(response?.strokes);
-    if (strokes.length === 0) return { correct: false, partial: 0, strokes: [] };
-    // Participation: full credit for any non-empty drawing
-    return { correct: true, partial: 1, strokes, isDraw: true };
+    return { correct: strokes.length > 0, partial: strokes.length ? 1 : 0, strokes }; // taking part is what counts
   }
   return { correct: false, partial: 0 };
 }
