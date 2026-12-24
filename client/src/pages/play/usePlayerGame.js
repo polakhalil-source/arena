@@ -179,12 +179,12 @@ export function usePlayerGame(pin) {
       'player:kicked': ({ reason }) => {
         out = true;
         dropSeat(pin);
-        dispatch({ type: 'left', phase: 'kicked', reason: relay(reason) });
+        dispatch({ type: 'left', phase: 'kicked', reason });
       },
       'player:replaced': ({ reason }) => {
         out = true;
         parkSocket();
-        dispatch({ type: 'left', phase: 'replaced', reason: relay(reason) });
+        dispatch({ type: 'left', phase: 'replaced', reason });
       },
       'power:effect': ({ effect, message, startedAt, shields, durationMs, from }) => {
         if (effect === 'extra_time') dispatch({ type: 'patch', patch: { startedAt } });

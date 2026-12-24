@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Layout } from './Layout.jsx';
 import { errorText } from '../lib/api.js';
-import { say } from '../lib/i18n.js';
+import { relay, say } from '../lib/i18n.js';
 
 /** The card shared by log in and sign up. `onSubmit` gets the field values and may throw. An address or a password runs from left to right in any language. */
 export function AuthForm({ title, subtitle, fields, submitLabel, busyLabel, onSubmit, footer }) {
@@ -35,7 +35,7 @@ export function AuthForm({ title, subtitle, fields, submitLabel, busyLabel, onSu
                 {hint && <p id={`${name}-hint`} className="hint mt-1">{say(hint)}</p>}
               </div>
             ))}
-            {error && <div className="notice-error" role="alert">{error}</div>}
+            {error && <div className="notice-error" role="alert">{relay(error)}</div>}
             <button disabled={busy} aria-busy={busy} className="btn-primary min-h-12 w-full text-lg">{busy ? busyLabel : submitLabel}</button>
           </form>
           <p className="hint mt-6 text-center">{footer}</p>

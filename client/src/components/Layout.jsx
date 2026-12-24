@@ -82,7 +82,7 @@ export function Layout({ children, stage = false, minimal = false }) {
           <Link to={user ? '/dashboard' : '/'} aria-label="Arena" className="flex min-h-11 items-center gap-2 rounded-xl text-2xl font-black tracking-tight">
             <LogoMark onStage={stage} />
             {/* On the narrowest phones the two links beside it need its room. */}
-            <span className={clsx(!minimal && !user && 'hidden [@media(min-width:420px)]:inline')}>Arena</span>
+            <span className={clsx(!minimal && !user && 'hidden text-xl [@media(min-width:390px)]:inline [@media(min-width:420px)]:text-2xl')}>Arena</span>
           </Link>
           <div className="flex items-center gap-0 sm:gap-1">
             {!minimal && user && (

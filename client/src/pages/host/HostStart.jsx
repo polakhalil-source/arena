@@ -6,7 +6,7 @@ import { Layout } from '../../components/Layout.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { useStillHere } from '../../hooks/useStillHere.js';
 import { api } from '../../lib/api.js';
-import { say } from '../../lib/i18n.js';
+import { relay, say } from '../../lib/i18n.js';
 import { teamName } from '../../lib/words.js';
 
 const TEAMS = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink'];
@@ -79,7 +79,7 @@ export function HostStart() {
               desc={say('Every player gets 3 random cards, such as Extra Time, Shield or Freeze.')} />
           </div>
 
-          {error && <div className="notice-error" role="alert">{error}</div>}
+          {error && <div className="notice-error" role="alert">{relay(error)}</div>}
           <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 rounded-b-2xl border-t border-line bg-surface px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
             <Link to="/quizzes" className="btn-secondary flex-1">{say('Cancel')}</Link>
             <button type="button" onClick={startHosting} disabled={creating} aria-busy={creating} className="btn-primary min-h-12 flex-[2] text-lg">{creating ? say('Creating game…') : <>{say('Get PIN')}<ArrowRight className="h-5 w-5" aria-hidden /></>}</button>

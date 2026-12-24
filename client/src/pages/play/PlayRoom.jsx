@@ -13,7 +13,7 @@ import { ThemeButton } from '../../components/ThemeButton.jsx';
 import { TeamPill } from '../../components/Team.jsx';
 import { useRoomAudio } from '../../hooks/useRoomAudio.js';
 import { useWakeLock } from '../../hooks/useWakeLock.js';
-import { say } from '../../lib/i18n.js';
+import { relay, say } from '../../lib/i18n.js';
 import { paintBrowserBar } from '../../lib/theme.js';
 import { PlayerLobby } from './PlayerLobby.jsx';
 import { PlayerQuestion } from './PlayerQuestion.jsx';
@@ -23,12 +23,12 @@ import { usePlayerGame } from './usePlayerGame.js';
 /** The game is over for this phone, one way or another: say why, and what to do next. */
 function Outside({ phase, error, pin }) {
   if (phase === 'replaced') {
-    return <MessageScreen role="alert" title={say('Playing somewhere else')} text={error}><button type="button" onClick={() => window.location.reload()} className="btn-primary w-full">{say('Play here instead')}</button></MessageScreen>;
+    return <MessageScreen role="alert" title={say('Playing somewhere else')} text={relay(error)}><button type="button" onClick={() => window.location.reload()} className="btn-primary w-full">{say('Play here instead')}</button></MessageScreen>;
   }
-  if (phase === 'kicked') return <MessageScreen role="alert" title={say("You've been removed")} text={error}><Link to="/join" className="btn-primary w-full">{say('Join another game')}</Link></MessageScreen>;
+  if (phase === 'kicked') return <MessageScreen role="alert" title={say("You've been removed")} text={relay(error)}><Link to="/join" className="btn-primary w-full">{say('Join another game')}</Link></MessageScreen>;
   const fixable = ['NICK_TAKEN', 'NICK_INVALID'].includes(error.code);
   return (
-    <MessageScreen title={say('Could not join')} text={error.message}>
+    <MessageScreen title={say('Could not join')} text={relay(error.message)}>
       <Link to={fixable ? `/join?pin=${pin}` : '/join'} className="btn-primary w-full">{fixable ? say('Choose again') : say('Join another game')}</Link>
     </MessageScreen>
   );

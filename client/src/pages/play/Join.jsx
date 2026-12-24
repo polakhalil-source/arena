@@ -21,7 +21,7 @@ import { useAuthStore } from '../../store/auth.js';
 
 const Panel = ({ children, className = 'max-w-md p-6 sm:p-8' }) => <div className={`anim-rise card mx-auto w-full shadow-float ${className}`}>{children}</div>;
 
-const ErrorText = ({ children }) => (children ? <p className="notice-error" role="alert">{children}</p> : null);
+const ErrorText = ({ children }) => (children ? <p className="notice-error" role="alert">{relay(children)}</p> : null);
 const Onward = () => <ArrowRight className="h-5 w-5" aria-hidden />;
 
 /** Back and onward, always within reach of the thumb however long the page above them is. */
@@ -150,7 +150,7 @@ export function Join() {
   function submitName(e) {
     e.preventDefault();
     const check = checkNickname(nickname);
-    if (!check.ok) setError(relay(check.reason)); else if (room.locked) join(); else go('avatar');
+    if (!check.ok) setError(check.reason); else if (room.locked) join(); else go('avatar');
   }
 
   const joinLabel = busy ? say('Joining…') : <>{say('Join game')}<Onward /></>;

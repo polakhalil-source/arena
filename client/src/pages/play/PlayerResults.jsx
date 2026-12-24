@@ -99,7 +99,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
               <Part key={b.id} as="li" right={right}>
                 <Numbered number={i + 1}>
                   {b.acceptedAnswers[0]}
-                  {right === false && yours.blanks?.[i] && <span className="hint block">{sayWith('You wrote {answer}', { answer: <bdi>{yours.blanks[i]}</bdi> })}</span>}
+                  {right === false && yours.blanks?.[i] && <span dir={pageDir()} className="hint block text-start">{sayWith('You wrote {answer}', { answer: <bdi>{yours.blanks[i]}</bdi> })}</span>}
                 </Numbered>
               </Part>
             );

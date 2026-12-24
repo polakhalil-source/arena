@@ -2,7 +2,6 @@ import { io } from 'socket.io-client';
 import { create } from 'zustand';
 import { useAuthStore } from '../store/auth.js';
 import { syncClock } from './clock.js';
-import { relay, say } from './i18n.js';
 
 const PROBE_MS = 2500;
 
@@ -22,12 +21,12 @@ class SocketError extends Error {
 function ask(event, payload, timeoutMs) {
   return new Promise((resolve, reject) => {
     if (!socket?.connected) {
-      reject(new SocketError(say('You are offline. Reconnecting…'), 'OFFLINE'));
+      reject(new SocketError('You are offline. Reconnecting…', 'OFFLINE'));
       return;
     }
     socket.timeout(timeoutMs).emit(event, payload, (err, res) => {
-      if (err) reject(new SocketError(say('The server is taking too long. Please try again'), 'TIMEOUT'));
-      else if (res?.error) reject(new SocketError(relay(res.error), res.code));
+      if (err) reject(new SocketError('The server is taking too long. Please try again', 'TIMEOUT'));
+      else if (res?.error) reject(new SocketError(res.error, res.code));
       else resolve(res);
     });
   });
@@ -43,7 +42,7 @@ export function whenOnline(timeoutMs = 10_000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       s.off('connect', done);
-      reject(new SocketError(say('No connection to the server. Check your internet and try again'), 'OFFLINE'));
+      reject(new SocketError('No connection to the server. Check your internet and try again', 'OFFLINE'));
     }, timeoutMs);
     function done() {
       clearTimeout(timer);

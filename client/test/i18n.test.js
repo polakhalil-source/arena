@@ -27,8 +27,10 @@ test('every text of the interface has an Arabic one', () => {
   // The first argument, which can be a choice between two texts: say(won ? 'YOU WON!' : 'Game Over!')
   const texts = calls.flatMap((call) => strings(call.split(/,\s*\{/)[0], '(?:^|[?:]\\s*)'));
   const lists = strings(client, String.raw`\b(?:label|title|desc|hint|rule): `).concat(Object.values(TYPE_LABELS), Object.values(TYPE_HELP));
+  const errors = strings(client, String.raw`(?:Error\(|\|\| )`).filter((text) => / /.test(text)); // translated when they are drawn
+  assert.ok(errors.length > 5, `only found ${errors.length} errors`);
   assert.ok(texts.length > 300, `only found ${texts.length}`);
-  assert.deepEqual([...new Set([...texts, ...lists])].filter((text) => /[A-Za-z]{2}/.test(text) && !ARABIC[text]), []);
+  assert.deepEqual([...new Set([...texts, ...lists, ...errors])].filter((text) => /[A-Za-z]{2}/.test(text) && !ARABIC[text]), []);
 });
 
 test('everything the server says has an Arabic one', () => {
@@ -39,7 +41,7 @@ test('everything the server says has an Arabic one', () => {
   assert.ok(said.length > 90, `only found ${said.length}`);
   inArabic();
   const filled = [...new Set(said)].map((text) => text.replace(/\$\{(?:[^{}]|\{[^}]*\})*\}/g, '12'));
-  assert.deepEqual(filled.filter((text) => relay(text) === text && say(text) === text && text !== '50/50'), []);
+  assert.deepEqual(filled.filter((text) => relay(text) === text && text !== '50/50'), []);
 });
 
 test('both languages have the same places to fill in', () => {

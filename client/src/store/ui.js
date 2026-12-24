@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { say } from '../lib/i18n.js';
+import { relay, say } from '../lib/i18n.js';
 
 /* Messages and questions for the user. The browser's own alert(), confirm() and prompt() freeze
  * the page while they are open: timers, sounds and the live connection all stop. */
@@ -19,7 +19,7 @@ export function toast(message, { tone = 'info', Icon, ms = 3500 } = {}) {
   setTimeout(() => dismissToast(id), ms);
 }
 
-export const toastError = (err) => toast(typeof err === 'string' ? err : err?.message || say('Something went wrong. Please try again'), { tone: 'error', ms: 4500 });
+export const toastError = (err) => toast(relay(typeof err === 'string' ? err : err?.message || 'Something went wrong. Please try again'), { tone: 'error', ms: 4500 });
 
 export const useDialog = create(() => ({ dialog: null }));
 

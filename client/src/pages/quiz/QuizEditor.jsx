@@ -8,7 +8,7 @@ import { LoadFailed, Loading } from '../../components/Status.jsx';
 import { Toggle } from '../../components/Toggle.jsx';
 import { useStillHere } from '../../hooks/useStillHere.js';
 import { api, errorText } from '../../lib/api.js';
-import { say } from '../../lib/i18n.js';
+import { relay, say } from '../../lib/i18n.js';
 import { TYPE_LABELS } from '../../lib/questionTypes.js';
 import { askChoice, askConfirm, toast } from '../../store/ui.js';
 import { ANSWER_EDITORS } from './answerEditors.jsx';
@@ -133,7 +133,7 @@ export function QuizEditor() {
         <QuestionPicker questions={questions} selected={index} onSelect={setSelected} onMove={move} onAdd={() => setQuestions([...questions, emptyQuestion()], questions.length)} />
 
         <div className="min-w-0 space-y-4 py-4 lg:py-6">
-          {(error || loadError) && <div className="notice-error" role="alert">{error || loadError}</div>}
+          {(error || loadError) && <div className="notice-error" role="alert">{relay(error || loadError)}</div>}
           {showSettings && <QuizSettings quiz={quiz} edit={edit} />}
           <div className="flex items-center gap-1">
             <h2 className="min-w-0 flex-1 text-xl font-extrabold sm:text-2xl">{question.type === 'slide' ? say('Slide') : say('Question')} {index + 1} <span className="whitespace-nowrap text-base font-semibold text-ink-soft">{say('/ {total}', { total: questions.length })}</span></h2>

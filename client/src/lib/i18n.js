@@ -52,10 +52,12 @@ const patterns = () => {
   return sentences;
 };
 
-/** A message from the server, which only speaks English: 'Mina added 10 seconds' is found as '{name} added 10 seconds'. */
+/** A finished English message, of the server or an error of our own: 'Mina added 10 seconds' is found as '{name} added 10 seconds'.
+ * Errors stay English until they are drawn, so that they follow the language too. */
 export function relay(message) {
   if (!isArabic() || !message) return message;
-  if (FROM_SERVER[message]) return FROM_SERVER[message];
+  const whole = FROM_SERVER[message] || ARABIC[message];
+  if (whole) return whole;
   for (const [pattern, line] of patterns()) {
     const found = message.match(pattern);
     if (found) return fill(line, found.groups);

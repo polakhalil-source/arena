@@ -1,6 +1,5 @@
 import { useAuthStore } from '../store/auth.js';
 import { serverNow } from './clock.js';
-import { relay, say } from './i18n.js';
 
 const BASE = '/api/v1';
 const TIMEOUT_MS = 15_000;
@@ -27,10 +26,10 @@ async function send(method, url, body, token) {
       signal: AbortSignal.timeout?.(TIMEOUT_MS),
     });
   } catch {
-    throw new ApiError(say('No connection to the server. Check your internet and try again'));
+    throw new ApiError('No connection to the server. Check your internet and try again');
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(relay(data?.error || 'Something went wrong. Please try again'), res.status, data);
+  if (!res.ok) throw new ApiError(data?.error || 'Something went wrong. Please try again', res.status, data);
   return data;
 }
 
@@ -43,7 +42,7 @@ async function renewTokens() {
     const before = useAuthStore.getState().refreshToken;
     await useAuthStore.persist?.rehydrate(); // missing where the browser refuses storage
     const { refreshToken, accessToken } = useAuthStore.getState();
-    if (!refreshToken) throw new ApiError(say('Please log in again'), 401);
+    if (!refreshToken) throw new ApiError('Please log in again', 401);
     if (refreshToken !== before) return accessToken;
     try {
       const data = await send('POST', '/auth/refresh', { refreshToken });
@@ -103,5 +102,5 @@ export const refreshUser = () => api.get('/auth/me').then(({ user }) => {
 export function errorText(err) {
   const details = err?.data?.details;
   const first = details && Object.values(details).flat()[0];
-  return relay(first?.message || first) || err?.message || say('Something went wrong. Please try again');
+  return first?.message || first || err?.message || 'Something went wrong. Please try again';
 }

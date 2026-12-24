@@ -14,7 +14,7 @@ import { ThemeButton } from '../../components/ThemeButton.jsx';
 import { useRoomAudio } from '../../hooks/useRoomAudio.js';
 import { useSettled } from '../../hooks/useSettled.js';
 import { useWakeLock } from '../../hooks/useWakeLock.js';
-import { say } from '../../lib/i18n.js';
+import { relay, say } from '../../lib/i18n.js';
 import { counted } from '../../lib/words.js';
 import { askConfirm } from '../../store/ui.js';
 import { HostFinal } from './HostFinal.jsx';
@@ -84,7 +84,7 @@ export function HostRoom() {
 
   if (phase === 'connecting') return <Connecting />;
   if (phase === 'failed') {
-    return <MessageScreen title={say('Could not open the game')} text={game.error}><Link to="/dashboard" className="btn-primary w-full">{say('Back to dashboard')}</Link></MessageScreen>;
+    return <MessageScreen title={say('Could not open the game')} text={relay(game.error)}><Link to="/dashboard" className="btn-primary w-full">{say('Back to dashboard')}</Link></MessageScreen>;
   }
   return (
     <div className="big-screen flex min-h-dvh flex-col">
