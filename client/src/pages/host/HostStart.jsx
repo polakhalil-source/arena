@@ -1,7 +1,25 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import clsx from 'clsx';
+import { ArrowRight, User, Users } from 'lucide-react';
 import { Layout } from '../../components/Layout.jsx';
+import { Toggle } from '../../components/Toggle.jsx';
+import { useStillHere } from '../../hooks/useStillHere.js';
 import { api } from '../../lib/api.js';
+
+const TEAMS = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink'];
+const PICKED = 'border-primary bg-primary-soft ring-1 ring-inset ring-primary';
+const OPEN = 'border-line-strong hover:bg-mist';
+
+function ModeOption({ active, onClick, Icon, title, desc }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className={clsx('rounded-xl border p-4 text-start transition-colors', active ? PICKED : OPEN)}>
+      <Icon className={clsx('mb-2 h-8 w-8', active ? 'text-primary' : 'text-ink-soft')} aria-hidden />
+      <span className="block text-lg font-extrabold">{title}</span>
+      <span className="hint mt-0.5 block">{desc}</span>
+    </button>
+  );
+}
 
 export function HostStart() {
   const { quizId } = useParams();
@@ -12,119 +30,60 @@ export function HostStart() {
   const [powerupsEnabled, setPowerupsEnabled] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const here = useStillHere();
+  useEffect(() => { import('./HostRoom.jsx').catch(() => {}); }, []); // the next page, while this one is being filled in
 
   async function startHosting() {
     setError('');
     setCreating(true);
     try {
-      const { data } = await api.post('/sessions', {
-        quizId,
-        settings: { teamMode, teamCount, allowLateJoin, powerupsEnabled },
-      });
-      navigate(`/host/room/${data.session.pin}`, { replace: true });
+      const { session } = await api.post('/sessions', { quizId, settings: { teamMode, teamCount, allowLateJoin, powerupsEnabled } });
+      if (here.current) navigate(`/host/room/${session.pin}`, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not create session');
+      setError(err.message);
       setCreating(false);
     }
   }
 
   return (
     <Layout>
-      <div className="max-w-lg mx-auto px-4 py-12">
-        <div className="card p-8 space-y-6">
-          <div>
-            <h1 className="text-2xl font-extrabold">Host setup</h1>
-            <p className="text-sm text-white/60 mt-1">Choose how you want to run this game.</p>
-          </div>
-
-          <div className="space-y-3">
-            <ModeOption
-              active={!teamMode}
-              onClick={() => setTeamMode(false)}
-              title="Solo"
-              desc="Each player competes individually for the top of the leaderboard."
-            />
-            <ModeOption
-              active={teamMode}
-              onClick={() => setTeamMode(true)}
-              title="Teams"
-              desc="Players pick their own team when joining. Team scores aggregate."
-            />
+      <div className="mx-auto w-full max-w-xl px-4 py-6 sm:py-12">
+        <h1 className="text-4xl font-black tracking-tight">Host setup</h1>
+        <p className="mb-6 mt-2 text-ink-soft">Choose how you want to run this game.</p>
+        <div className="card space-y-6 p-5 sm:p-7">
+          <div className="grid grid-cols-2 gap-3">
+            <ModeOption active={!teamMode} onClick={() => setTeamMode(false)} Icon={User} title="Solo" desc="Everybody plays for themselves." />
+            <ModeOption active={teamMode} onClick={() => setTeamMode(true)} Icon={Users} title="Teams" desc="Players pick their team when they join." />
           </div>
 
           {teamMode && (
             <div>
-              <label className="label">Number of teams</label>
+              <p className="label">Number of teams</p>
               <div className="flex gap-2">
                 {[2, 3, 4, 5, 6].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setTeamCount(n)}
-                    className={`flex-1 py-3 rounded-xl font-bold transition ${
-                      teamCount === n ? 'bg-brand-500 text-white' : 'bg-ink-700 text-white/70 hover:bg-ink-600'
-                    }`}
-                  >
+                  <button key={n} type="button" onClick={() => setTeamCount(n)} aria-pressed={teamCount === n}
+                    className={clsx('min-h-12 flex-1 rounded-xl border text-lg font-extrabold transition-colors', teamCount === n ? `${PICKED} text-primary` : OPEN)}>
                     {n}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-white/40 mt-2">
-                Teams: {['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink'].slice(0, teamCount).join(' · ')}
-              </p>
+              <p className="hint mt-2">Teams: {TEAMS.slice(0, teamCount).join(' · ')}</p>
             </div>
           )}
 
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={allowLateJoin}
-              onChange={(e) => setAllowLateJoin(e.target.checked)}
-              className="mt-1 rounded"
-            />
-            <div>
-              <p className="font-semibold">Allow late join</p>
-              <p className="text-xs text-white/50">Players can join after the game starts.</p>
-            </div>
-          </label>
+          <div className="space-y-2 border-t border-line pt-4">
+            <Toggle checked={allowLateJoin} onChange={setAllowLateJoin} title="Allow late join" desc="Players can join after the game starts." />
+            <Toggle checked={powerupsEnabled} onChange={setPowerupsEnabled} title="Power-up cards"
+              desc="Every player gets 3 random cards, such as Extra Time, Shield or Freeze." />
+          </div>
 
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={powerupsEnabled}
-              onChange={(e) => setPowerupsEnabled(e.target.checked)}
-              className="mt-1 rounded"
-            />
-            <div>
-              <p className="font-semibold">🎴 Enable Power-Up Cards</p>
-              <p className="text-xs text-white/50">Players get 3 random power cards (Extra Time, 50/50, Shield, Heist, Freeze, Double-or-Nothing).</p>
-            </div>
-          </label>
-
-          {error && <div className="bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl px-4 py-3 text-sm">{error}</div>}
-
-          <div className="flex gap-3">
-            <button onClick={() => navigate('/quizzes')} className="btn-ghost flex-1">Cancel</button>
-            <button onClick={startHosting} disabled={creating} className="btn-primary flex-1">
-              {creating ? 'Creating game…' : 'Get PIN →'}
-            </button>
+          {error && <div className="notice-error" role="alert">{error}</div>}
+          <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 rounded-b-2xl border-t border-line bg-surface px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
+            <Link to="/quizzes" className="btn-secondary flex-1">Cancel</Link>
+            <button type="button" onClick={startHosting} disabled={creating} aria-busy={creating} className="btn-primary min-h-12 flex-[2] text-lg">{creating ? 'Creating game…' : <>Get PIN<ArrowRight className="h-5 w-5" aria-hidden /></>}</button>
           </div>
         </div>
       </div>
     </Layout>
-  );
-}
-
-function ModeOption({ active, onClick, title, desc }) {
-  return (
-    <button
-      onClick={onClick}
-      type="button"
-      className={`w-full text-left p-4 rounded-xl border-2 transition ${
-        active ? 'border-brand-400 bg-brand-500/10' : 'border-white/10 hover:border-white/20 bg-white/5'
-      }`}
-    >
-      <div className="font-bold">{title}</div>
-      <div className="text-sm text-white/60 mt-1">{desc}</div>
-    </button>
   );
 }

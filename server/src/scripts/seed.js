@@ -25,7 +25,7 @@ async function run() {
     owner: user._id,
     title: 'World Capitals',
     description: 'Classic multiple-choice quiz.',
-    visibility: 'public', coverColor: '#6366f1', tags: ['geography', 'demo'],
+    visibility: 'public', coverColor: '#4a1a9e', tags: ['geography', 'demo'],
     questions: [
       { type: 'mcq', prompt: 'What is the capital of Australia?', choices: [
         { text: 'Sydney', correct: false }, { text: 'Canberra', correct: true },
@@ -150,7 +150,6 @@ async function run() {
         type: 'mcq',
         prompt: 'What is the smallest prime number?',
         multiplier: 2,
-        roundType: 'double',
         choices: [
           { text: '0', correct: false }, { text: '1', correct: false },
           { text: '2', correct: true }, { text: '3', correct: false },
@@ -174,7 +173,6 @@ async function run() {
         type: 'multi',
         prompt: 'Which of these are types of clouds? (Pick all correct - Triple Points!)',
         multiplier: 3,
-        roundType: 'triple',
         choices: [
           { text: 'Stratus', correct: true }, { text: 'Cumulus', correct: true },
           { text: 'Pancake', correct: false }, { text: 'Cirrus', correct: true },

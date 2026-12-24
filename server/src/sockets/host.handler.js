@@ -1,170 +1,48 @@
-import {
-  GameStore, loadGame, startGame, advanceQuestion, revealQuestion,
-  finishGame, regradeTyping, renameParticipant, assignTeamByHost, hostRoom, playerRoom, view,
-} from '../services/game.service.js';
-import { verifyAccess } from '../utils/jwt.js';
-
-// Answer-free host view for reconnect mid-question (mirrors fullQuestionForHost).
-function buildHostPayload(q, index, total) {
-  const base = {
-    index, total, type: q.type, prompt: q.prompt,
-    imageUrl: q.imageUrl || '', audioUrl: q.audioUrl || '', videoUrl: q.videoUrl || '',
-    timeLimitSec: q.timeLimitSec, points: q.points,
-  };
-  const shuf = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  if (q.type === 'typing') return { ...base, caseSensitive: q.caseSensitive };
-  if (q.type === 'ordering') return { ...base, items: shuf(q.items.map((it) => ({ id: it._id.toString(), text: it.text, subtitle: it.subtitle || '' }))) };
-  if (q.type === 'match') {
-    return {
-      ...base,
-      lefts: shuf(q.pairs.map((p) => ({ id: p._id.toString(), text: p.left }))),
-      rights: shuf(q.pairs.map((p) => ({ id: p._id.toString(), text: p.right }))),
-    };
-  }
-  if (q.type === 'fillblank') return { ...base, blankCount: q.blanks.length, caseSensitive: q.caseSensitive };
-  if (q.type === 'hotspot') return { ...base, hotspotCount: q.hotspots.length };
-  if (q.type === 'classify') {
-    return {
-      ...base,
-      categories: q.categories.map((c) => ({ id: c._id.toString(), name: c.name })),
-      classifyItems: shuf(q.classifyItems.map((it) => ({ id: it._id.toString(), text: it.text }))),
-    };
-  }
-  if (q.type === 'draw') return { ...base };
-  return { ...base, choices: q.choices.map((c) => ({ id: c._id.toString(), text: c.text })) };
-}
+import { GameError, GameStore, flow, gameFor, hostRoom, people, rereadQuiz, view } from '../services/game.service.js';
+import { userIdFrom } from '../utils/jwt.js';
+import { safeOn } from './safe-on.js';
 
 export function registerHostHandlers(io, socket) {
-  socket.on('host:join', async ({ pin, token }, ack) => {
-    try {
-      // The handshake token may be stale (expired, or the socket connected
-      // before login). Accept a fresh token with the join itself.
-      if (token) {
-        try {
-          const payload = verifyAccess(token);
-          socket.userId = payload.sub;
-          socket.username = payload.username;
-        } catch { /* fall through to the handshake identity, if any */ }
-      }
-      if (!socket.userId) return ack?.({ error: 'Authentication required to host' });
-      const game = await loadGame(pin);
-      if (!game) return ack?.({ error: 'Session not found' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host of this session' });
-      game.hostSocketId = socket.id;
-      socket.join(hostRoom(pin));
-      socket.data.role = 'host'; socket.data.pin = pin;
-      ack?.({
-        ok: true,
-        state: {
-          pin: game.pin, status: game.status,
-          quiz: { title: game.quiz.title, coverColor: game.quiz.coverColor, questionCount: game.quiz.questions.length },
-          settings: game.settings, currentQuestion: game.currentQuestion,
-          participants: view.participantsPublic(game),
-        },
-      });
-      if (game.status === 'question' && game.currentQuestion >= 0) {
-        const q = game.quiz.questions[game.currentQuestion];
-        socket.emit('question:start', {
-          question: buildHostPayload(q, game.currentQuestion, game.quiz.questions.length),
-          startedAt: game.questionStartedAt,
-          answeredCount: [...game.participants.values()].filter((p) => p.hasAnswered).length,
-          totalParticipants: game.participants.size,
-        });
-      }
-    } catch (err) { ack?.({ error: err.message }); }
+  /** The game this socket is hosting. Every command goes through here. */
+  const hosted = () => {
+    const game = GameStore.get(socket.data.hostPin);
+    if (!game) throw new GameError('This game is not running any more', 'NO_GAME');
+    if (game.hostUserId !== socket.userId) throw new GameError('Only the host can do that', 'NOT_HOST');
+    return game;
+  };
+
+  const stopHosting = () => {
+    const game = GameStore.get(socket.data.hostPin);
+    socket.data.hostPin = null;
+    if (!game) return;
+    socket.leave(hostRoom(game.pin));
+    people.hostGone(io, game, socket.id);
+  };
+
+  safeOn(socket, 'host:join', async ({ pin, token }) => {
+    // The token from the handshake may have expired since, so a fresh one can come with the join.
+    socket.userId = userIdFrom(token) || socket.userId;
+    if (!socket.userId) throw new GameError('Please log in again to host', 'AUTH');
+    const game = await gameFor(socket, pin);
+    if (game.hostUserId !== socket.userId) throw new GameError('This game belongs to another host', 'NOT_HOST');
+    if (socket.data.hostPin && socket.data.hostPin !== game.pin) stopHosting();
+    people.hostConnected(io, game, socket);
+    return { ok: true, state: view.hostSnapshot(game) };
   });
 
-  socket.on('host:start', async (_, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      await startGame(io, game); ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
+  safeOn(socket, 'host:leave', () => stopHosting());
+  safeOn(socket, 'host:start', async () => {
+    const game = hosted();
+    await rereadQuiz(game);
+    flow.startGame(io, game);
   });
+  safeOn(socket, 'host:next', ({ from }) => { flow.nextQuestion(io, hosted(), from); });
+  safeOn(socket, 'host:reveal', ({ from }) => { flow.closeQuestion(io, hosted(), from); });
+  safeOn(socket, 'host:end', () => { flow.finishGame(io, hosted()); });
+  safeOn(socket, 'host:grade', ({ blank, text, correct }) => { flow.regradeTyped(io, hosted(), { blank, text: String(text ?? ''), correct: Boolean(correct) }); });
+  safeOn(socket, 'host:rename', ({ participantId, nickname }) => { people.renameParticipant(io, hosted(), participantId, nickname); });
+  safeOn(socket, 'host:assignTeam', ({ participantId, teamId }) => people.assignTeamByHost(io, hosted(), participantId, teamId));
+  safeOn(socket, 'host:kick', ({ participantId }) => { people.kickParticipant(io, hosted(), participantId); });
 
-  socket.on('host:next', async (_, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      await advanceQuestion(io, game); ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:reveal', (_, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      revealQuestion(io, game); ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:gradeTyping', ({ text, correct }, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      if (typeof text !== 'string') return ack?.({ error: 'Invalid answer text' });
-      const res = regradeTyping(io, game, { text, correct: !!correct });
-      ack?.(res);
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:rename', ({ participantId, nickname }, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      const res = renameParticipant(io, game, participantId, nickname);
-      ack?.(res);
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:assignTeam', ({ participantId, teamId } = {}, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      const res = assignTeamByHost(io, game, participantId, teamId);
-      ack?.(res);
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:end', async (_, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      await finishGame(io, game); ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('host:kick', ({ participantId }, ack) => {
-    try {
-      const pin = socket.data?.pin; const game = pin && GameStore.get(pin);
-      if (!game) return ack?.({ error: 'No active game' });
-      if (game.hostUserId !== socket.userId) return ack?.({ error: 'Not the host' });
-      const p = game.participants.get(participantId);
-      if (!p) return ack?.({ error: 'Participant not found' });
-      game.participants.delete(participantId);
-      game.nicknameSet.delete(p.nickname.toLowerCase());
-      if (p.socketId) {
-        io.to(p.socketId).emit('player:kicked', { reason: 'Removed by host' });
-        io.sockets.sockets.get(p.socketId)?.leave(playerRoom(pin));
-      }
-      const update = { participants: view.participantsPublic(game), teams: game.settings?.teams || [] };
-      io.to(hostRoom(pin)).emit('lobby:update', update);
-      io.to(playerRoom(pin)).emit('lobby:update', update);
-      ack?.({ ok: true });
-    } catch (err) { ack?.({ error: err.message }); }
-  });
-
-  socket.on('disconnect', () => {
-    if (socket.data?.role !== 'host') return;
-    const pin = socket.data.pin;
-    const game = pin && GameStore.get(pin);
-    if (game && game.hostSocketId === socket.id) game.hostSocketId = null;
-  });
+  socket.on('disconnect', () => stopHosting());
 }

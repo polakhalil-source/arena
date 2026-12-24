@@ -6,10 +6,11 @@ import { Session } from '../models/Session.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/error.js';
 import { generatePin } from '../utils/pin.js';
+import { GameStore } from '../services/game.service.js';
 
 const router = Router();
 
-const DEFAULT_TEAM_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899'];
+const DEFAULT_TEAM_COLORS = ['#d61f37', '#1667d9', '#23851f', '#ffc21a', '#8f3fe0', '#cf2b82'];
 const DEFAULT_TEAM_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Pink'];
 
 const teamSchema = z.object({
@@ -17,13 +18,24 @@ const teamSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 });
 
+const PIN_ATTEMPTS = 8;
+
+/** Every PIN ever used stays reserved by its old session, so a clash is normal: just draw again. */
+async function createWithFreePin(fields) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await Session.create({ ...fields, pin: generatePin() });
+    } catch (err) {
+      if (err.code !== 11000 || attempt === PIN_ATTEMPTS) throw err;
+    }
+  }
+}
+
 const createSchema = z.object({
   quizId: z.string().min(1),
   settings: z
     .object({
       allowLateJoin: z.boolean().optional(),
-      randomizeQuestions: z.boolean().optional(),
-      showLeaderboard: z.boolean().optional(),
       teamMode: z.boolean().optional(),
       teamCount: z.number().int().min(2).max(6).optional(),
       teams: z.array(teamSchema).max(6).optional(),
@@ -44,25 +56,10 @@ router.post('/', requireAuth, validate(createSchema), async (req, res, next) => 
     }
     if (!quiz.questions.length) return res.status(400).json({ error: 'Quiz has no questions' });
 
-    let pin;
-    for (let i = 0; i < 5; i += 1) {
-      pin = generatePin();
-      // eslint-disable-next-line no-await-in-loop
-      const exists = await Session.exists({
-        pin,
-        status: { $in: ['lobby', 'in_progress', 'question', 'reveal'] },
-      });
-      if (!exists) break;
-      pin = null;
-    }
-    if (!pin) return res.status(500).json({ error: 'Could not allocate PIN, try again' });
-
     // Resolve team settings
     const incoming = req.body.settings || {};
     const settings = {
       allowLateJoin: incoming.allowLateJoin ?? true,
-      randomizeQuestions: incoming.randomizeQuestions ?? false,
-      showLeaderboard: incoming.showLeaderboard ?? true,
       teamMode: !!incoming.teamMode,
       teams: [],
       powerupsEnabled: incoming.powerupsEnabled ?? true,
@@ -79,16 +76,11 @@ router.post('/', requireAuth, validate(createSchema), async (req, res, next) => 
       settings.teams = teams.map((t, i) => ({
         id: `team_${i}`,
         name: t.name || DEFAULT_TEAM_NAMES[i] || `Team ${i + 1}`,
-        color: t.color || DEFAULT_TEAM_COLORS[i] || '#6366f1',
+        color: t.color || DEFAULT_TEAM_COLORS[i] || '#4a1a9e',
       }));
     }
 
-    const session = await Session.create({
-      pin,
-      quiz: quiz._id,
-      host: req.user._id,
-      settings,
-    });
+    const session = await createWithFreePin({ quiz: quiz._id, host: req.user._id, settings });
     res.status(201).json({ session: session.publicState() });
   } catch (err) {
     next(err);
@@ -100,14 +92,18 @@ router.get('/by-pin/:pin', async (req, res, next) => {
     const pin = String(req.params.pin).trim();
     const session = await Session.findOne({ pin }).populate('quiz', 'title coverColor');
     if (!session) return res.status(404).json({ error: 'No active session with that PIN' });
-    if (['finished', 'cancelled'].includes(session.status)) {
-      return res.status(410).json({ error: 'Session is no longer active' });
+    // The running game knows better than the last saved copy.
+    const status = GameStore.get(pin)?.status || session.status;
+    if (['finished', 'cancelled'].includes(status)) {
+      return res.status(410).json({ error: 'This game has already ended' });
     }
     res.json({
       session: {
         ...session.publicState(),
+        status,
+        locked: status !== 'lobby' && session.settings.allowLateJoin === false,
         quizTitle: session.quiz?.title || 'Quiz',
-        coverColor: session.quiz?.coverColor || '#6366f1',
+        coverColor: session.quiz?.coverColor || '#4a1a9e',
       },
     });
   } catch (err) {

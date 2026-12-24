@@ -1,6 +1,6 @@
 {
   "name": "arena",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Arena - Real-time multiplayer quiz platform (MERN)",
   "workspaces": [
@@ -13,7 +13,8 @@
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
-    "install:all": "npm install"
+    "install:all": "npm install",
+    "test": "npm test -w server && npm test -w client"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

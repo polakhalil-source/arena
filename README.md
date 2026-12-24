@@ -1,210 +1,178 @@
-# Arena — Real-time Quiz Platform (MERN MVP)
+# Arena
 
-A live multiplayer quiz app in the spirit of Kahoot/Gimkit, built as a working MVP on top of the [Arena design doc](https://example.com).
-Stack: **MongoDB · Express · React · Node.js · Socket.IO · Tailwind · Vite**.
+Live quizzes for a room full of people. The host puts a question on the big screen, everybody answers
+from their own phone, and the standings move after every question.
 
-## ✨ What's in this MVP
+MongoDB, Express, React, Node.js, Socket.IO, Tailwind and Vite, in one repository and one Docker image.
 
-- **Auth** — register / log in / JWT access + refresh-token rotation, password hashing with Argon2id
-- **Quiz authoring** — create, edit, delete quizzes with multiple-choice questions, time limits, points, tags, cover color
-- **Live multiplayer games** — host generates a 6-digit PIN, players join from any browser with a nickname
-- **Real-time engine** — Socket.IO with separate host/player events, server-authoritative scoring, speed-weighted points + streak bonus
-- **Gamification core** — XP curve, levels, coins, win/accuracy stats persisted per user
-- **Reactive UI** — Tailwind + Zustand, responsive (works on mobile for players, big-screen for host)
+## What it does
 
-Architecture mirrors the design doc — routes, models, services, sockets are split so the rest of the spec (more question types, Redis adapter, MMR, Battle Pass, friends, tournaments) can be layered on without restructuring.
+- **Twelve kinds of cards:** multiple choice, true/false, multiple select, typed answer, poll, ordering,
+  matching, fill in the blanks, tap a spot on a picture, sorting into categories, drawing, and slides in between.
+  Any question can be worth 2X or 3X, carry a picture, sound or video, or show its picture for a few seconds only.
+- **Teams:** players pick theirs when they join. In the lobby the host can move anybody, by dragging or by
+  tapping. Teams of different sizes are scored fairly (see [Scoring](#scoring)).
+- **Power cards:** three random ones per player, out of extra time, 50/50, shield, heist, freeze and double or nothing.
+- **The host stays in charge:** open the results early, accept an answer that was marked wrong, rename or
+  remove a player, end the game at any moment.
+- **Arabic and English side by side:** every question is laid out in its own reading direction, and typed Arabic
+  is accepted however a phone keyboard writes it (hamzas, final ya, ta marbuta, diacritics, Arabic digits).
+- **A light and a dark look.** The device decides, until somebody presses the button at the top.
+- **Players need no account.** A PIN or the QR code, a name and one of 102 characters is enough. With an account
+  they also collect XP, levels and coins.
 
-## 🚀 Quickstart
+## Getting started
 
-### Prereqs
-- **Node.js ≥ 20**
-- **MongoDB** (local install, or use the included `docker-compose.yml`)
-- npm 10+
+You need Node.js 20 or newer (CI and the Docker image use 24) and MongoDB.
 
-### 1. Install
 ```bash
-git clone <your-repo>   # or unzip this folder
-cd arena
-npm install             # installs workspaces (server + client)
-```
-
-### 2. Start MongoDB
-Either start your local Mongo, or:
-```bash
-docker compose up -d
-```
-
-### 3. Configure environment
-```bash
-cp server/.env.example server/.env
-# Edit server/.env and set JWT secrets (any long random strings work for dev)
-```
-
-A quick way to generate secrets:
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-### 4. (Optional) Seed demo data
-```bash
-npm run seed -w server
-# Creates demo@arena.dev / demopass123 with a "World Capitals" quiz
-```
-
-### 5. Run both apps
-```bash
+npm install
+docker compose up -d                     # MongoDB, unless you already run one
+cp server/.env.example server/.env       # then set the two JWT secrets
+npm run seed -w server                   # optional: demo@arena.dev / demopass123, with two demo quizzes
 npm run dev
 ```
-- Client: http://localhost:6060
-- Server: http://localhost:8000  (health: `/health`, API: `/api/v1`)
 
-You can also run them separately:
+The site is on http://localhost:6060, the server on http://localhost:8000. Any long random string will do as a
+secret:
+
 ```bash
-npm run dev:server
-npm run dev:client
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-## 🕹️ Try it end-to-end
+To try a game alone, host a quiz in one window and open `/join` in a private window for every player. Phones on the
+same wifi can join through your computer's own address, for example `http://192.168.1.20:6060/join`.
 
-1. **Browser tab 1 (host):** open http://localhost:6060, register or log in as demo, click **Host** on the seeded "World Capitals" quiz.
-2. **Browser tab 2/3 (players):** open `/join` (incognito tabs work great for separate players), enter the PIN shown on the host screen, pick a nickname, join.
-3. On the host tab, click **Start game**. Players see questions appear; tap an answer.
-4. Host advances each question; final scoreboard shows on both ends.
+## Tests
 
-## 🗂️ Project layout
-
-```
-arena/
-├─ package.json            # npm workspaces root
-├─ docker-compose.yml      # local MongoDB
-├─ server/
-│  ├─ src/
-│  │  ├─ index.js          # entry, attaches Socket.IO
-│  │  ├─ app.js            # Express assembly
-│  │  ├─ config/           # env + mongoose
-│  │  ├─ models/           # User, Quiz, Session
-│  │  ├─ routes/           # auth, quizzes, sessions
-│  │  ├─ middleware/       # auth, validation, errors
-│  │  ├─ services/         # game.service.js (in-memory game state)
-│  │  ├─ sockets/          # host.handler.js, play.handler.js
-│  │  ├─ utils/            # scoring, pin, jwt
-│  │  └─ scripts/seed.js
-│  └─ .env.example
-└─ client/
-   ├─ index.html
-   ├─ vite.config.js       # proxies /api + /socket.io → :8000
-   ├─ tailwind.config.js
-   └─ src/
-      ├─ main.jsx, App.jsx
-      ├─ components/       # Layout, Avatar, ProtectedRoute
-      ├─ pages/            # Landing, Login, Register, Dashboard
-      │   ├─ quiz/         # QuizList, QuizEditor
-      │   ├─ host/         # HostStart, HostRoom
-      │   └─ play/         # Join, PlayRoom
-      ├─ lib/              # api (axios) + socket (singleton)
-      └─ store/            # auth (zustand + persist)
+```bash
+npm test                                                 # scoring, game flow, sockets, quiz editor; no database needed
+SMOKE_URL=http://localhost:8000 npm run smoke -w server  # one whole game against a running server
 ```
 
-## 🔌 API surface
+Every pull request runs the tests and the build, then builds the Docker image, starts it next to a database and
+plays a game against it (`.github/workflows/ci.yml`).
 
-All endpoints are prefixed `/api/v1`.
+## Going live
 
-| Method | Route                         | Auth   | Notes                              |
-| ------ | ----------------------------- | ------ | ---------------------------------- |
-| POST   | `/auth/register`              | —      | returns user + tokens              |
-| POST   | `/auth/login`                 | —      | email **or** username + password   |
-| POST   | `/auth/refresh`               | —      | rotates refresh token              |
-| POST   | `/auth/logout`                | Bearer | revokes a refresh token            |
-| GET    | `/auth/me`                    | Bearer |                                    |
-| GET    | `/quizzes`                    | Bearer | my quizzes                         |
-| GET    | `/quizzes/public?q=`          | —      | text search across public quizzes  |
-| GET    | `/quizzes/:id`                | Bearer | mine, or public                    |
-| POST   | `/quizzes`                    | Bearer | create                             |
-| PUT    | `/quizzes/:id`                | Bearer | owner only                         |
-| DELETE | `/quizzes/:id`                | Bearer | owner only                         |
-| POST   | `/sessions`                   | Bearer | host creates session, returns PIN  |
-| GET    | `/sessions/by-pin/:pin`       | —      | players verify a PIN before join   |
+```bash
+docker build -t arena .
+docker run -p 8000:8000 -e MONGO_URI=... -e JWT_ACCESS_SECRET=... -e JWT_REFRESH_SECRET=... -e CLIENT_ORIGIN=https://... arena
+```
 
-## 📡 Socket events
+| Variable | |
+| --- | --- |
+| `MONGO_URI` | Address of the database. Required in production |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different long random strings. Required. Changing them signs everybody out |
+| `CLIENT_ORIGIN` | The public address of the site. Several are separated by commas |
+| `PORT` | 8000 unless the hosting service sets it |
+| `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | Requests per minute and address: 1500 in general, 40 for logging in and signing up. A room full of phones on one wifi counts as one address |
 
-Connection is at the root namespace. Auth token (optional for players) is sent in the handshake `auth.token`.
+`railway.json` holds the settings for Railway: health check on `/health`, and ten seconds between the stop signal and
+the end, in which the server writes down the games that are running.
 
-### Host → Server (with ack)
-- `host:join { pin }`
-- `host:start`
-- `host:next`
-- `host:reveal`
-- `host:end`
-- `host:kick { participantId }`
+Run **one instance only**. Live games are held in memory, so a second instance would not know the games of the first.
 
-### Player → Server (with ack)
-- `play:join { pin, nickname }`
-- `play:answer { choiceId }`
-- `play:leave`
+## How a game survives real life
 
-### Server → Clients
-- `lobby:update { participants }`
-- `question:start { question, startedAt }`
-- `question:progress { questionIndex, answeredCount, totalParticipants }` (host only)
-- `question:reveal { ... }` (different payload for host vs. player)
-- `game:end { leaderboard }`
-- `reward:granted { xp, coins, level }` (per logged-in player)
-- `player:kicked { reason }`
+- **A phone locks, reloads or loses its wifi.** Its seat is kept, together with the score. It comes back by itself with a
+  token that only this phone has, and an answer that could not be sent is sent then.
+- **Time runs out while somebody is still typing.** The server asks every phone for what it has so far, and shows the
+  results as soon as all of them replied, after 0.9 seconds at the latest.
+- **The server restarts.** The game is written to the database at every step and picked up again from there. At worst the
+  question that was open is played once more.
+- **The database goes away.** The game carries on, and the results are saved once it is back.
+- **Clocks differ.** Every countdown runs on the server's clock.
+- **A hundred phones do something at once.** Joins, progress and reactions are collected and sent in batches, and each
+  phone only gets what it shows.
 
-## 🧠 Scoring
+## Scoring
 
-`server/src/utils/scoring.js`
+In `server/src/utils/scoring.js`.
 
-- Correct + fast = up to **1.5×** base points; wrong = 0
-- Streak bonus: +10% per consecutive correct, capped at +50% (5+ in a row)
-- End-of-game XP: `100 + 50 × correctAnswers + (winner ? 200 : 0)`
-- Level curve: level `n` requires `250 × n^1.5` cumulative XP
-- Coins: +10 per game played, +50 for a win
+- A right answer earns between half and all of the points of the question, depending on how fast it came, times the
+  multiplier of the round. Each right answer in a row before it adds 10 %, up to 50 %.
+- A partly right answer (multiple select, ordering, matching, blanks, spots, sorting) earns its share of that. It ends a
+  streak, and so does letting the time run out.
+- Drawings earn all of the points and polls half, for taking part.
+- **Teams:** average per player × size of the smallest team. Somebody who joined late, or whose phone died, only counts for
+  the questions they were there for.
+- The same score is the same place.
+- Accounts get `100 + 50 × right answers` XP, and 200 more for a win; 10 coins, or 50 for a win. Level n + 1 takes
+  `250 × n^1.5` XP.
 
-## 🔒 Security notes
+## Project layout
 
-- Passwords hashed with **Argon2id** (`argon2` package, default params)
-- Access tokens (15 min) + refresh tokens (30 days, rotated on use, revocable per device)
-- Helmet, CORS allow-list, rate limiting on `/api/*`
-- Input validated end-to-end with **Zod** schemas
-- Mongo injection protection via Mongoose typed schemas + strictQuery
+```
+server/src
+  index.js, app.js        start and stop; HTTP, security headers, static files
+  routes/                 accounts, quizzes, sessions
+  models/                 User, Quiz, Session
+  sockets/                what the host and the players may ask for
+  services/game/          the live game: store, participants, flow, views, broadcast, persist, housekeeping
+  services/powerups...    the power cards
+  utils/                  scoring and grading, nicknames, tokens, PINs
+server/test               the engine and real socket connections, without a database; smoke.test.js needs a server
+client/src
+  pages/                  Landing, Login, Register, Dashboard; quiz/, host/, play/
+  components/             what the pages share
+  lib/                    connection, clock, seat, sound, characters, direction
+  index.css               the colours of both looks, surfaces, buttons, answer colours, motion
+client/tailwind.config.js names those colours, and holds the ones that never change
+client/public/theme.js    picks the light or the dark look before the first paint
+```
 
-This MVP omits things you'd want before going to production:
-- Email verification + password reset
-- CSRF (we use Bearer tokens, not cookies for the JWT, so it's lower-risk, but consider hardening)
-- More aggressive rate limiting on auth endpoints specifically
-- Audit logging
-- Sentry / OpenTelemetry instrumentation
+## HTTP API
 
-## 📈 Scaling beyond MVP
+Under `/api/v1`. "Login" means a `Bearer` access token.
 
-The in-memory `GameStore` in `game.service.js` is the single hot spot. To scale horizontally:
+| Method | Route | | |
+| --- | --- | --- | --- |
+| POST | `/auth/register`, `/auth/login` | | returns the user and two tokens; log in with the email or the username |
+| POST | `/auth/refresh` | | a new pair of tokens; the old one stays valid for a minute, in case the reply got lost |
+| POST | `/auth/logout` | Login | ends this login only |
+| GET | `/auth/me` | Login | |
+| GET, POST | `/quizzes` | Login | my quizzes; a new one |
+| GET, PUT, DELETE | `/quizzes/:id` | Login | read: mine or public; change: mine |
+| POST | `/quizzes/:id/duplicate` | Login | mine or public |
+| GET | `/quizzes/public?q=` | | |
+| POST | `/sessions` | Login | hosts a quiz, returns the PIN |
+| GET | `/sessions/by-pin/:pin` | | 410 once the game has ended |
+| GET | `/sessions/:id` | Login | the host's own, with all answers |
 
-1. Move active-game state into **Redis** (hash keyed by PIN; participants in a sorted set for the leaderboard).
-2. Add the official **Socket.IO Redis adapter** so emits fan out across pods.
-3. Pull session lookups (`by-pin`) into Redis with a TTL once the host creates a session.
-4. Shard game rooms via consistent hashing on PIN; the cluster auto-balances.
+## Socket events
 
-Everything else (REST API, Mongo, JWTs) is already horizontally safe.
+Every request is acknowledged, with its result or with `{ error, code }`.
 
-## 🛣️ Roadmap parked from the spec
+**Players:** `play:peek { pin }`, `play:unpeek`, `play:join { pin, token?, nickname, avatarId, teamId, accessToken? }`,
+`play:answer { questionIndex, ... }`, `play:react { emoji }`, `play:leave`, `power:targets`,
+`power:activate { cardId, targetId? }`
 
-The full design doc covers a lot more than this MVP ships. Likely next steps in priority order:
+**Host:** `host:join { pin, token }`, `host:start`, `host:reveal { from }`, `host:next { from }`, `host:end`,
+`host:grade { text, correct, blank? }`, `host:rename`, `host:assignTeam`, `host:kick`, `host:leave`. `from` is the number of the
+question on screen, so that a double tap cannot skip one.
 
-1. **More question types** — true/false (already in the schema, just needs UI), short-answer, open poll, ordering
-2. **Redis adapter** + horizontal scaling
-3. **Power-ups / cosmetics**, coin store
-4. **Friends + DMs**, party system, tournaments
-5. **MMR / Glicko-2** competitive mode
-6. **AI quiz generation** (paste text → quiz)
-7. **Mobile native** wrappers
+**From the server:** `room:update`, `lobby:update` (host), `question:start`, `question:progress` (host), `question:closing` (phones
+hand in what they have and acknowledge), `question:reveal`, `reveal:update` (host), `grade:update`, `game:end`, `reward:granted`,
+`power:effect`, `power:broadcast` (host), `reactions`, `host:presence`, `player:kicked`, `player:renamed`, `player:teamChanged`,
+`player:replaced`
 
-## 📜 License
+Both sides can ask for `time:sync`.
 
-MIT — do whatever you want with it.
+## Security
 
-**Avatar art credit:** the 102 player avatars in `client/public/avatars` are game-character
-icons by [max.icons](https://www.flaticon.com/authors/maxicons) under the
-[Flaticon Free License](https://www.flaticon.com/legal#nav-flaticon-agreement) (free for
-personal and commercial use **with attribution** — keep the credit line shown in the
-avatar picker if you redistribute).
+Argon2id for passwords. Access tokens live 15 minutes; refresh tokens 30 days, change with every use and can be revoked one by
+one. Input is checked with Zod, headers are set by Helmet with a strict content policy, requests are rate limited, and what
+players and the projected host screen receive never contains the answer to an open question.
+
+Not there yet: confirming email addresses and resetting a forgotten password.
+
+## Credits
+
+- **Characters:** the 102 avatars in `client/public/avatars` are by [max.icons](https://www.flaticon.com/authors/maxicons) under
+  the [Flaticon licence](https://www.flaticon.com/legal#nav-flaticon-agreement), free to use **with attribution**: keep the
+  credit line in the avatar picker.
+- **Fonts:** [Montserrat](https://github.com/JulietaUla/Montserrat) and [Cairo](https://github.com/Gue3bara/Cairo), SIL Open Font License.
+- **Icons:** [Lucide](https://lucide.dev), ISC licence.
+
+The code is under the MIT licence.

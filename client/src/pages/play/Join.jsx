@@ -1,230 +1,291 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Layout } from '../../components/Layout.jsx';
+import clsx from 'clsx';
+import { ArrowRight, Check, Dices, Lock } from 'lucide-react';
 import { Avatar } from '../../components/Avatar.jsx';
-import { api } from '../../lib/api.js';
-import { useAuthStore } from '../../store/auth.js';
-import { connectSocket } from '../../lib/socket.js';
+import { Layout } from '../../components/Layout.jsx';
+import { PinInput } from '../../components/PinForm.jsx';
+import { freshAccessToken } from '../../lib/api.js';
+import { wakeAudio } from '../../lib/audio.js';
+import { AVATARS, RARITY, randomAvatarId, randomNickname, rarityOf } from '../../lib/avatars.js';
+import { textOn } from '../../lib/color.js';
+import { cleanPin, isPin } from '../../lib/digits.js';
+import { useStillHere } from '../../hooks/useStillHere.js';
+import { checkNickname } from '../../lib/nickname.js';
+import { loadSeat, saveSeat } from '../../lib/seat.js';
+import { listen, onEveryConnect, request, whenOnline } from '../../lib/socket.js';
 import { sound } from '../../lib/sound.js';
-import { AVATARS, RARITY, rarityOf, randomAvatarId, randomNickname, checkNickname } from '../../lib/avatars.js';
+import { counted, whole } from '../../lib/words.js';
+import { useAuthStore } from '../../store/auth.js';
+
+const Panel = ({ children, className = 'max-w-md p-6 sm:p-8' }) => <div className={`anim-rise card mx-auto w-full shadow-float ${className}`}>{children}</div>;
+
+const ErrorText = ({ children }) => (children ? <p className="notice-error" role="alert">{children}</p> : null);
+const Onward = () => <ArrowRight className="h-5 w-5" aria-hidden />;
+
+/** Back and onward, always within reach of the thumb however long the page above them is. */
+const StepButtons = ({ error, onBack, onNext, busy, disabled, children }) => (
+  <div className="on-surface pb-safe sticky bottom-0 -mx-4 space-y-3 rounded-t-2xl bg-surface px-4 pt-3 sm:mx-0">
+    <ErrorText>{error}</ErrorText>
+    <div className="flex gap-2">
+      <button type="button" onClick={onBack} className="btn-secondary flex-1">Back</button>
+      <button type="button" onClick={onNext} disabled={disabled || busy} aria-busy={busy} className="btn-primary min-h-12 flex-[2] text-lg">{children}</button>
+    </div>
+  </div>
+);
+
+function TeamGrid({ teams, counts, selectedId, onPick }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {teams.map((t) => (
+        <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={selectedId === t.id}
+          className={clsx('tile [--focus:theme(colors.white)] flex min-h-24 flex-col justify-between gap-2 p-4 text-start transition active:scale-[0.97]', textOn(t.color), selectedId === t.id && 'ring-4 ring-white')} style={{ background: t.color }}>
+          <span className="w-full break-words text-xl font-extrabold">{t.name}</span>
+          <span className="flex min-h-7 w-full items-center justify-between gap-2 text-sm">
+            {counted(counts[t.id] || 0, 'player')}
+            {selectedId === t.id && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white paper"><Check className="h-5 w-5" strokeWidth={3} aria-hidden /></span>}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Join() {
-  const [searchParams] = useSearchParams();
-  const [step, setStep] = useState('pin'); // pin | nickname | avatar | team
-  const [pin, setPin] = useState(searchParams.get('pin') || '');
-  const [nickname, setNickname] = useState('');
-  const [avatarId, setAvatarId] = useState(() => randomAvatarId());
-  const [sessionInfo, setSessionInfo] = useState(null);
-  const [taken, setTaken] = useState(new Set());
-  const [teamId, setTeamId] = useState(null);
-  const [participants, setParticipants] = useState([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [rarityFilter, setRarityFilter] = useState('all');
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const socketRef = useRef(null);
+  const [pin, setPin] = useState(() => cleanPin(params.get('pin')));
+  const [step, setStep] = useState('pin'); // pin | back | name | avatar | team
+  const [room, setRoom] = useState(null);
+  const [last] = useState(() => loadSeat(pin)); // came back from the lobby to change something
+  const [nickname, setNickname] = useState(() => last?.nickname || (user?.displayName || user?.username || '').slice(0, 20));
+  const [avatarId, setAvatarId] = useState(() => last?.avatarId || randomAvatarId());
+  const [chosen, setChosen] = useState(Boolean(last)); // did they pick that character themselves?
+  const [teamId, setTeamId] = useState(last?.teamId || null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const here = useStillHere(); // on crowded wifi an answer may come after the person went on to another page
 
-  useEffect(() => { if (user) setNickname(user.displayName || user.username); }, [user]);
+  const taken = useMemo(() => new Set(room?.takenAvatars), [room?.takenAvatars]);
+  const teamMode = room?.state.teamMode && room.teams.length > 0;
 
-  useEffect(() => {
-    if (pin.length === 6 && step === 'pin') validatePin(pin);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Live avatar locking + team counts: peek the lobby + subscribe to updates while choosing.
-  useEffect(() => {
-    if (step !== 'avatar' && step !== 'team') return undefined;
-    const socket = connectSocket();
-    socketRef.current = socket;
-    const applyTaken = (list) => setTaken(new Set((list || []).filter(Boolean)));
-    const onUpdate = ({ participants: ps }) => {
-      setParticipants(ps || []);
-      applyTaken((ps || []).map((p) => p.avatarId));
-    };
-    const peek = () => socket.emit('play:peek', { pin }, (res) => {
-      if (!res?.ok) return;
-      applyTaken(res.takenAvatars);
-      setParticipants(res.participants || []);
-    });
-    if (socket.connected) peek(); else socket.once('connect', peek);
-    socket.on('lobby:update', onUpdate);
-    return () => socket.off('lobby:update', onUpdate);
-  }, [step, pin]);
-
-  // If our chosen avatar gets taken by someone else, auto-reroll.
-  useEffect(() => {
-    if (step === 'avatar' && taken.has(avatarId)) {
-      setAvatarId(randomAvatarId([...taken]));
-    }
-  }, [taken, avatarId, step]);
-
-  async function validatePin(p) {
-    setError(''); setLoading(true);
-    try {
-      const { data } = await api.get(`/sessions/by-pin/${p}`);
-      setSessionInfo(data.session);
-      setStep('nickname');
-    } catch (err) {
-      setError(err.response?.data?.error || 'PIN not found');
-    } finally { setLoading(false); }
-  }
-
-  function submitPin(e) { e.preventDefault(); if (pin.length === 6) validatePin(pin); }
-
-  function submitNickname(e) {
-    e.preventDefault();
-    const c = checkNickname(nickname);
-    if (!c.ok) return setError(c.reason);
-    setError(''); setStep('avatar');
+  function go(next, message = '') {
+    setError(message);
+    setStep(next);
+    window.scrollTo(0, 0);
     sound.play('pop', { volume: 0.4 });
   }
 
-  function pickAvatar(id) {
-    if (taken.has(id)) return;
-    setAvatarId(id);
-    sound.play('pop', { volume: 0.35 });
-  }
-
-  const teamMode = !!sessionInfo?.settings?.teamMode;
-  const teams = sessionInfo?.settings?.teams || [];
-
-  function afterAvatar() {
-    if (taken.has(avatarId)) { setError('That avatar was just taken — pick another'); return; }
+  const openPin = useCallback(async (code) => {
     setError('');
-    if (teamMode && teams.length > 0) { setStep('team'); sound.play('pop', { volume: 0.4 }); return; }
-    join();
+    setBusy(true);
+    try {
+      await whenOnline();
+      const res = await request('play:peek', { pin: code, token: loadSeat(code)?.token });
+      if (!here.current) return;
+      setParams({ pin: code }, { replace: true }); // so that Back and a reload do not ask for it again
+      setRoom(res);
+      setStep(res.me ? 'back' : 'name');
+      import('./PlayRoom.jsx').catch(() => {}); // have the game screen ready before it is needed
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }, [setParams, here]);
+
+  // A scanned QR code or shared link brings its own PIN.
+  useEffect(() => { if (isPin(pin)) openPin(pin); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  // Live avatars and team sizes while choosing; asked for again after every reconnect.
+  const open = Boolean(room);
+  useEffect(() => {
+    if (!open) return undefined;
+    const update = (change) => setRoom((r) => ({ ...r, ...change }));
+    const stopListening = listen({ 'room:update': update });
+    const stopPeeking = onEveryConnect(() => { request('play:peek', { pin }).then(({ me, ...change }) => update(change), () => {}); });
+    sound.preload();
+    return () => { stopListening(); stopPeeking(); request('play:unpeek').catch(() => {}); };
+  }, [open, pin]);
+
+  // Offer everybody a character of their own, but never swap one that somebody picked themselves.
+  useEffect(() => { if (taken.has(avatarId) && !chosen && !busy) setAvatarId(randomAvatarId([...taken])); }, [taken, avatarId, chosen, busy]);
+
+  /** The old place stays theirs until they have a new one. */
+  function startOver() {
+    setNickname('');
+    setAvatarId(randomAvatarId([...taken]));
+    setChosen(false);
+    setTeamId(null);
+    go('name');
   }
 
-  function join(chosenTeamId = teamId) {
-    if (taken.has(avatarId)) { setError('That avatar was just taken — pick another'); return; }
-    sound.play('lock', { volume: 0.5 });
-    const teamParam = teamMode && chosenTeamId ? `&teamId=${encodeURIComponent(chosenTeamId)}` : '';
-    navigate(`/play/${pin}?nickname=${encodeURIComponent(nickname.trim())}&avatarId=${encodeURIComponent(avatarId)}${teamParam}`);
+  async function join() {
+    setError('');
+    setBusy(true);
+    try {
+      await whenOnline();
+      const accessToken = await freshAccessToken().catch(() => undefined);
+      if (!here.current) return;
+      const res = await request('play:join', { pin, nickname: nickname.trim(), avatarId, teamId, accessToken });
+      const { participant: p } = res;
+      saveSeat(pin, { token: res.token, nickname: p.nickname, avatarId: p.avatarId, teamId: p.teamId });
+      if (!here.current) { request('play:leave').catch(() => {}); return; }
+      sound.play('lock', { volume: 0.5 });
+      navigate(`/play/${pin}`);
+    } catch (err) {
+      if (!here.current) return;
+      setBusy(false);
+      if (err.code?.startsWith('NICK')) go('name', err.message); else setError(err.message);
+    }
   }
 
-  const filtered = rarityFilter === 'all' ? AVATARS : AVATARS.filter((a) => a.rarity === rarityFilter);
-  const myRarity = rarityOf(avatarId);
+  function rename(name) {
+    setNickname(name);
+    setError(''); // it was about the old name
+  }
 
+  function submitName(e) {
+    e.preventDefault();
+    const check = checkNickname(nickname);
+    if (!check.ok) setError(check.reason); else if (room.locked) join(); else go('avatar');
+  }
+
+  const joinLabel = busy ? 'Joining…' : <>Join game<Onward /></>;
   return (
-    <Layout>
-      <div className="max-w-lg mx-auto px-4 py-12">
-        <AnimatePresence mode="wait">
-          {step === 'pin' && (
-            <motion.div key="pin" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="card p-8">
-              <h1 className="text-2xl font-extrabold mb-1">Enter game PIN</h1>
-              <p className="text-sm text-white/60 mb-6">Ask your host for the 6-digit PIN.</p>
-              <form onSubmit={submitPin} className="space-y-4">
-                <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="123456" inputMode="numeric" autoFocus
-                  className="input text-center text-3xl font-extrabold tracking-widest h-16" />
-                {error && <p className="text-sm text-red-400">{error}</p>}
-                <button disabled={loading || pin.length !== 6} className="btn-primary w-full">{loading ? 'Checking…' : 'Next'}</button>
+    <Layout stage minimal={step !== 'pin'}>
+      <div className="flex flex-1 flex-col justify-center px-4 pt-2" onPointerDown={wakeAudio}>
+        {step === 'pin' && (
+          <div className="mx-auto w-full max-w-sm pb-10 lg:pb-24">
+            <h1 className="mb-6 text-center text-5xl font-black tracking-tight">Join a game</h1>
+            <Panel className="p-5">
+              <form onSubmit={(e) => { e.preventDefault(); openPin(pin); }} className="flex flex-col gap-3">
+                <PinInput value={pin} onChange={setPin} autoFocus={!pin} />
+                <ErrorText>{error}</ErrorText>
+                <button disabled={busy || !isPin(pin)} aria-busy={busy} className="btn-primary min-h-14 text-lg">{busy ? 'Checking…' : 'Next'}</button>
               </form>
-            </motion.div>
-          )}
+            </Panel>
+            <p className="mt-5 text-center font-semibold">The 6 digits are on the host&apos;s screen.</p>
+          </div>
+        )}
 
-          {step === 'nickname' && sessionInfo && (
-            <motion.div key="nick" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="card p-8">
-              <p className="text-sm text-white/60 mb-1">Joining</p>
-              <h1 className="text-2xl font-extrabold mb-6" style={{ color: sessionInfo.coverColor }}>{sessionInfo.quizTitle}</h1>
-              <form onSubmit={submitNickname} className="space-y-4">
-                <label className="label">Your nickname</label>
+        {step === 'back' && (
+          <Panel>
+            <div className="space-y-5 text-center">
+              <Avatar avatarId={room.me.avatarId} size={112} />
+              <div>
+                <h1 className="text-balance break-words text-3xl font-black">Welcome back, <bdi>{room.me.nickname}</bdi></h1>
+                <p className="mt-2 text-ink-soft">Your place is still here{room.me.score > 0 && `, with ${whole(room.me.score)} points`}.</p>
+              </div>
+              <button type="button" onClick={() => navigate(`/play/${pin}`)} className="btn-primary min-h-12 w-full text-lg">Continue</button>
+              {!room.locked && <button type="button" onClick={startOver} className="btn-ghost w-full">Join as somebody else</button>}
+            </div>
+          </Panel>
+        )}
+
+        {step === 'name' && (
+          <Panel className="max-w-md overflow-hidden">
+            <div className={`px-6 py-5 ${textOn(room.state.coverColor)}`} style={{ background: room.state.coverColor }}>
+              <p className="text-sm font-bold">You are joining</p>
+              <h1 dir="auto" className="break-words text-left text-2xl font-extrabold leading-snug">{room.state.quizTitle}</h1>
+            </div>
+            <form onSubmit={submitName} className="space-y-4 p-6">
+              {room.locked && <p>This game has started and is closed to new players. Are you playing already? Type the same name to get your place back.</p>}
+              <div>
+                <label className="label" htmlFor="nickname">Your nickname</label>
                 <div className="flex gap-2">
-                  <input className="input text-lg" value={nickname} onChange={(e) => setNickname(e.target.value.slice(0, 20))} maxLength={20} autoFocus={!nickname} />
-                  <button type="button" onClick={() => { setNickname(randomNickname()); sound.play('pop', { volume: 0.3 }); }} className="btn-secondary px-3" title="Random name">🎲</button>
-                </div>
-                {error && <p className="text-sm text-red-400">{error}</p>}
-                <button className="btn-primary w-full">Choose avatar →</button>
-                <button type="button" onClick={() => setStep('pin')} className="btn-ghost w-full">Change PIN</button>
-              </form>
-            </motion.div>
-          )}
-
-          {step === 'avatar' && (
-            <motion.div key="avatar" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-4">
-              {/* Preview identity card */}
-              <motion.div layout className="card p-5 flex items-center gap-4"
-                style={{ borderColor: RARITY[myRarity].color, boxShadow: RARITY[myRarity].glow }}>
-                <Avatar avatarId={avatarId} size={72} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-lg font-extrabold truncate">{nickname}</p>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-1"
-                    style={{ background: RARITY[myRarity].color + '22', color: RARITY[myRarity].color }}>
-                    {RARITY[myRarity].label}
-                  </span>
-                </div>
-                <button onClick={() => { setAvatarId(randomAvatarId([...taken])); sound.play('pop', { volume: 0.35 }); }} className="btn-secondary px-3" title="Random avatar">🎲</button>
-              </motion.div>
-
-              {/* Rarity filter */}
-              <div className="flex gap-1.5 flex-wrap justify-center">
-                {['all', 'common', 'rare', 'epic', 'legendary', 'mythic'].map((r) => (
-                  <button key={r} onClick={() => setRarityFilter(r)}
-                    className={`text-xs px-2.5 py-1 rounded-full font-semibold transition ${rarityFilter === r ? 'bg-brand-500 text-white' : 'bg-white/5 text-white/60 hover:bg-white/10'}`}>
-                    {r === 'all' ? 'All' : RARITY[r].label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Avatar grid with real-time locking */}
-              <div className="card p-3">
-                <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 max-h-[42vh] overflow-y-auto pr-1">
-                  {filtered.map((a) => {
-                    const isTaken = taken.has(a.id) && a.id !== avatarId;
-                    const selected = a.id === avatarId;
-                    return (
-                      <button key={a.id} onClick={() => pickAvatar(a.id)} disabled={isTaken}
-                        className={`relative grid place-items-center p-1 rounded-xl transition ${selected ? 'bg-brand-500/30 ring-2 ring-brand-400' : 'hover:bg-white/5'} ${isTaken ? 'opacity-30 cursor-not-allowed' : 'hover:scale-105'}`}>
-                        <Avatar avatarId={a.id} size={44} />
-                        {isTaken && <span className="absolute inset-0 grid place-items-center text-lg">🔒</span>}
-                      </button>
-                    );
-                  })}
+                  <input id="nickname" dir="auto" className="input min-h-14 min-w-0 text-xl font-bold" value={nickname} onChange={(e) => rename(e.target.value)} maxLength={20} autoComplete="off" enterKeyHint="next" autoFocus={!nickname} />
+                  {!room.locked && <button type="button" onClick={() => rename(randomNickname())} className="btn-secondary w-14 shrink-0 px-0" aria-label="Random name"><Dices className="h-6 w-6" aria-hidden /></button>}
                 </div>
               </div>
+              <ErrorText>{error}</ErrorText>
+              <button disabled={busy} aria-busy={busy} className="btn-primary min-h-14 w-full text-lg">{room.locked ? 'Get my place back' : 'Choose avatar'}<Onward /></button>
+              <button type="button" onClick={() => { setRoom(null); go('pin'); }} className="btn-ghost w-full">Change PIN</button>
+            </form>
+          </Panel>
+        )}
 
-              {error && <p className="text-sm text-red-400 text-center">{error}</p>}
-              <div className="flex gap-2">
-                <button onClick={() => setStep('nickname')} className="btn-ghost flex-1">Back</button>
-                <button onClick={afterAvatar} className="btn-primary flex-[2]">{teamMode ? 'Choose team →' : 'Join game →'}</button>
-              </div>
-              <p className="text-xs text-white/40 text-center">🔒 = already taken by another player in this room</p>
-              <p className="text-[10px] text-white/30 text-center">
-                Avatars by <a href="https://www.flaticon.com/authors/maxicons" target="_blank" rel="noreferrer" className="underline hover:text-white/60">max.icons</a> — Flaticon
-              </p>
-            </motion.div>
-          )}
+        {step === 'avatar' && (
+          <AvatarStep nickname={nickname} avatarId={avatarId} taken={taken} error={error} busy={busy}
+            onPick={(id) => { setAvatarId(id); setChosen(true); setError(''); sound.play('pop', { volume: 0.35 }); }}
+            onBack={() => go('name')} onNext={() => (teamMode ? go('team') : join())}>
+            {teamMode ? <>Choose team<Onward /></> : joinLabel}
+          </AvatarStep>
+        )}
 
-          {step === 'team' && (
-            <motion.div key="team" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="card p-8">
-              <h1 className="text-2xl font-extrabold mb-1">Pick your team</h1>
-              <p className="text-sm text-white/60 mb-6">Choose wisely — this will be your team for the whole game.</p>
-              <div className="grid grid-cols-2 gap-3">
-                {teams.map((t) => {
-                  const count = participants.filter((p) => p.teamId === t.id).length;
-                  const selected = teamId === t.id;
-                  return (
-                    <button key={t.id} onClick={() => { setTeamId(t.id); sound.play('pop', { volume: 0.35 }); }}
-                      className={`p-4 rounded-2xl text-left transition ring-2 ${selected ? 'ring-white scale-[1.03]' : 'ring-transparent hover:ring-white/30'}`}
-                      style={{ background: `${t.color}30` }}>
-                      <span className="w-4 h-4 rounded inline-block mb-2" style={{ background: t.color }} />
-                      <p className="font-extrabold" style={{ color: t.color }}>{t.name}</p>
-                      <p className="text-xs text-white/60 mt-1">{count} player{count === 1 ? '' : 's'}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              {error && <p className="text-sm text-red-400 text-center mt-3">{error}</p>}
-              <div className="flex gap-2 mt-5">
-                <button onClick={() => setStep('avatar')} className="btn-ghost flex-1">Back</button>
-                <button onClick={() => join()} disabled={!teamId} className="btn-primary flex-[2]">Join game →</button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {step === 'team' && (
+          <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+            <div className="my-auto py-6">
+              <h1 className="text-4xl font-black tracking-tight">Pick your team</h1>
+              <p className="mb-6 mt-2 font-semibold">This is your team for the whole game.</p>
+              <TeamGrid teams={room.teams} counts={room.teamCounts} selectedId={teamId} onPick={(id) => { setTeamId(id); sound.play('pop', { volume: 0.35 }); }} />
+            </div>
+            <StepButtons error={error} onBack={() => go('avatar')} onNext={join} disabled={!teamId} busy={busy}>{joinLabel}</StepButtons>
+          </div>
+        )}
       </div>
     </Layout>
+  );
+}
+
+function AvatarStep({ nickname, avatarId, taken, error, busy, onPick, onBack, onNext, children }) {
+  const [filter, setFilter] = useState('all');
+  const rarity = RARITY[rarityOf(avatarId)];
+  const shown = filter === 'all' ? AVATARS : AVATARS.filter((a) => a.rarity === filter);
+  const free = shown.filter((a) => a.id === avatarId || !taken.has(a.id));
+
+  /** One stop for the Tab key instead of a hundred. From there the arrow keys go on, past the ones that are taken. */
+  const tabStop = (free.find((a) => a.id === avatarId) || free[0])?.id;
+  function onArrow(e) {
+    const cells = [...e.currentTarget.children];
+    const columns = cells.filter((cell) => cell.offsetTop === cells[0].offsetTop).length;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    let i = cells.indexOf(e.target) + step;
+    while (cells[i]?.disabled) i += step;
+    cells[i]?.focus();
+  }
+  return (
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+      <div className="sticky top-0 z-10 -mx-4 space-y-3 bg-stage px-4 pb-3 pt-1 [@media(max-height:30rem)]:static">
+        <div className="card flex items-center gap-4 p-3">
+          <Avatar avatarId={avatarId} size={80} />
+          <div className="min-w-0 flex-1">
+            <h1 dir="auto" className="truncate text-left text-2xl font-extrabold">{nickname}</h1>
+            <p className="font-bold [color:var(--rarity)] dark:[color:color-mix(in_srgb,var(--rarity)_50%,white)]" style={{ '--rarity': rarity.color }}>{rarity.label}</p>
+          </div>
+          <button type="button" onClick={() => onPick(randomAvatarId([...taken]))} className="btn-secondary w-14 shrink-0 self-stretch px-0" aria-label="Random avatar"><Dices className="h-6 w-6" aria-hidden /></button>
+        </div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+          {['all', ...Object.keys(RARITY)].map((r) => (
+            <button key={r} type="button" onClick={() => setFilter(r)} aria-pressed={filter === r}
+              className={clsx('min-h-11 shrink-0 rounded-full px-4 text-sm font-bold transition-colors', filter === r ? 'paper bg-white [--focus:theme(colors.white)]' : 'bg-white/15 hover:bg-white/25')}>
+              {r === 'all' ? 'All' : RARITY[r].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div role="group" aria-label="Avatars" onKeyDown={onArrow} className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
+        {shown.map((a) => {
+          const selected = a.id === avatarId;
+          const locked = taken.has(a.id) && !selected;
+          return (
+            <button key={a.id} type="button" onClick={() => onPick(a.id)} disabled={locked} tabIndex={a.id === tabStop ? 0 : -1} aria-pressed={selected} aria-label={locked ? `${a.name}, taken` : a.name}
+              className={clsx('relative grid aspect-square scroll-mb-32 scroll-mt-44 place-items-center [@media(max-height:30rem)]:scroll-mt-0 rounded-2xl transition-colors', selected ? 'bg-gold' : 'hover:bg-white/15')}>
+              <Avatar avatarId={a.id} size={54} lazy className={clsx(locked && 'opacity-30')} />
+              {locked && <span className="absolute inset-0 grid place-items-center" aria-hidden><Lock className="h-5 w-5" /></span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mb-auto pb-5 pt-4 text-center text-xs">
+        Avatars by <a href="https://www.flaticon.com/authors/maxicons" target="_blank" rel="noreferrer" className="underline">max.icons</a> on Flaticon
+      </p>
+
+      <StepButtons error={error} onBack={onBack} onNext={onNext} busy={busy}>{children}</StepButtons>
+    </div>
   );
 }

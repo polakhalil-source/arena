@@ -132,10 +132,11 @@ const quizSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: '', maxlength: 500 },
     visibility: { type: String, enum: ['private', 'public'], default: 'private' },
-    coverColor: { type: String, default: '#6366f1' },
+    coverColor: { type: String, default: '#4a1a9e' },
     questions: { type: [questionSchema], default: [] },
     playCount: { type: Number, default: 0 },
     tags: [{ type: String, lowercase: true, trim: true, maxlength: 24 }],
+    savedBy: { type: String, default: '' }, // the name of the last Save, see changedMeanwhile() in quiz.routes.js
   },
   { timestamps: true }
 );
@@ -175,7 +176,7 @@ quizSchema.methods.toPublicJSON = function () {
         },
       };
     }),
-    playCount: this.playCount, tags: this.tags,
+    playCount: this.playCount, tags: this.tags, savedBy: this.savedBy,
     createdAt: this.createdAt, updatedAt: this.updatedAt,
   };
 };
