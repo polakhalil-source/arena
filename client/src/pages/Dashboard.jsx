@@ -8,6 +8,7 @@ import { QuizCard, QuizGrid } from '../components/QuizCards.jsx';
 import { useQuizzes } from '../hooks/useQuizzes.js';
 import { api, refreshUser } from '../lib/api.js';
 import { currentHosting, forgetHosting } from '../lib/hosting.js';
+import { say, sayWith } from '../lib/i18n.js';
 import { whole } from '../lib/words.js';
 import { useAuthStore } from '../store/auth.js';
 
@@ -27,10 +28,10 @@ function RunningGame() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 paper rounded-2xl bg-gold p-5">
       <div className="min-w-0">
-        <h2 className="text-xl font-extrabold">You have a game open</h2>
-        <p className="truncate font-semibold">PIN {game.pin} · <bdi>{game.title}</bdi></p>
+        <h2 className="text-xl font-extrabold">{say('You have a game open')}</h2>
+        <p className="truncate font-semibold">{say('PIN')} {game.pin} · <bdi>{game.title}</bdi></p>
       </div>
-      <Link to={`/host/room/${game.pin}`} className="btn-primary">Return to the game</Link>
+      <Link to={`/host/room/${game.pin}`} className="btn-primary">{say('Return to the game')}</Link>
     </div>
   );
 }
@@ -53,33 +54,33 @@ export function Dashboard() {
         <div className="flex items-center gap-4">
           <Avatar seed={user?.avatarSeed} size={76} />
           <div className="min-w-0 flex-1">
-            <h1 className="break-words text-3xl font-black leading-tight tracking-tight sm:text-4xl">Hey, <bdi>{user?.displayName || user?.username}</bdi></h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-ink-soft">Level {user?.level} · {whole(user?.xp)} XP · {whole(user?.coins)} <Coins className="h-4 w-4" role="img" aria-label="coins" /></p>
+            <h1 className="break-words text-3xl font-black leading-tight tracking-tight sm:text-4xl">{sayWith('Hey, {name}', { name: <bdi>{user?.displayName || user?.username}</bdi> })}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-ink-soft">{say('Level {level} · {xp} XP', { level: user?.level, xp: whole(user?.xp) })} · {whole(user?.coins)} <Coins className="h-4 w-4" role="img" aria-label={say('coins')} /></p>
           </div>
         </div>
 
         {/* On a phone: the way into a game, the quizzes, the numbers. With room to spare the first and the last form a column of their own. */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-8">
           <section className="rounded-2xl bg-brand p-5 text-white [--focus:#fff] lg:col-start-2 lg:row-start-1">
-            <h2 className="mb-3 text-xl font-extrabold">Join a game</h2>
+            <h2 className="mb-3 text-xl font-extrabold">{say('Join a game')}</h2>
             <PinForm className="lg:flex-col" button="btn-secondary paper [--focus:theme(colors.white)]" />
           </section>
 
           <section className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-2xl font-extrabold">My quizzes</h2>
-              {list.quizzes?.length > 0 && <Link to="/quizzes/new" className="btn-secondary hidden sm:inline-flex"><Plus className="h-5 w-5" aria-hidden />New quiz</Link>}
+              <h2 className="text-2xl font-extrabold">{say('My quizzes')}</h2>
+              {list.quizzes?.length > 0 && <Link to="/quizzes/new" className="btn-secondary hidden sm:inline-flex"><Plus className="h-5 w-5" aria-hidden />{say('New quiz')}</Link>}
             </div>
             <QuizGrid {...list} quizzes={list.quizzes?.slice(0, SHOWN)} className="lg:grid-cols-2" renderCard={(q) => <QuizCard key={q.id} quiz={q} />} />
-            {list.quizzes?.length > SHOWN && <Link to="/quizzes" className="btn-ghost mt-4 w-full">View all {list.quizzes.length}<ArrowRight className="h-5 w-5" aria-hidden /></Link>}
+            {list.quizzes?.length > SHOWN && <Link to="/quizzes" className="btn-ghost mt-4 w-full">{say('View all {count}', { count: list.quizzes.length })}<ArrowRight className="h-5 w-5" aria-hidden /></Link>}
           </section>
 
           <section className="card p-5 lg:col-start-2 lg:row-start-2">
-            <h2 className="mb-1 text-xl font-extrabold">Your games</h2>
+            <h2 className="mb-1 text-xl font-extrabold">{say('Your games')}</h2>
             <dl className="divide-y divide-line">
-              <Stat label="Games played" value={whole(stats.gamesPlayed)} />
-              <Stat label="Games won" value={whole(stats.gamesWon)} />
-              <Stat label="Right answers" value={`${accuracy}%`} />
+              <Stat label={say('Games played')} value={whole(stats.gamesPlayed)} />
+              <Stat label={say('Games won')} value={whole(stats.gamesWon)} />
+              <Stat label={say('Right answers')} value={`${accuracy}%`} />
             </dl>
           </section>
         </div>

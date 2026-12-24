@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Crown, Flame, Scale } from 'lucide-react';
 import { CountUp, prefersReducedMotion, stagger, useReorderAnimation } from '../lib/anim.jsx';
+import { say } from '../lib/i18n.js';
 import { placeOf } from '../lib/winners.js';
-import { counted } from '../lib/words.js';
+import { counted, teamName } from '../lib/words.js';
 import { Avatar } from './Avatar.jsx';
 import { TeamDot, TeamPill } from './Team.jsx';
 
@@ -28,7 +29,7 @@ export function FairScoreNote({ teams }) {
   return (
     <p className="hint mb-3 flex gap-2 low:mb-2">
       <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <span>Teams of different sizes: score = average per player × {Math.min(...sizes)}, the smallest team</span>
+      <span>{say('Teams of different sizes: score = average per player × {size}, the smallest team', { size: Math.min(...sizes) })}</span>
     </p>
   );
 }
@@ -51,7 +52,7 @@ const LIST = 'relative space-y-2 low:space-y-1.5';
 function PlayerList({ players, teams, fromMs, brief }) {
   const rows = useClimb(players, fromMs + CLIMB_AFTER_MS);
   const ref = useReorderAnimation(rows);
-  if (!players.length) return <p className="hint">No scores yet.</p>;
+  if (!players.length) return <p className="hint">{say('No scores yet.')}</p>;
   return (
     <ol ref={ref} className={clsx(LIST, brief && 'brief-list')}>
       {rows.map((p, i) => {
@@ -60,10 +61,10 @@ function PlayerList({ players, teams, fromMs, brief }) {
           <RankRow key={p.id} rows={rows} row={p} data-key={p.id} className="anim-rise py-2 low:py-1.5" style={stagger(i, 60, fromMs)}>
             <Avatar seed={p.avatarSeed} size={36} />
             <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span dir="auto" className="truncate text-left text-lg">{p.nickname}</span>
+              <span dir="auto" className="truncate text-left rtl:text-right text-lg">{p.nickname}</span>
               {team && <TeamPill team={team} className="shrink-0 !px-2 !py-0.5 !text-xs" />}
             </span>
-            {p.streak > 1 && <span className="flex shrink-0 items-center gap-0.5 text-sm"><Flame className="h-4 w-4 text-tile-0" role="img" aria-label="Right answers in a row:" />{p.streak}</span>}
+            {p.streak > 1 && <span className="flex shrink-0 items-center gap-0.5 text-sm"><Flame className="h-4 w-4 text-tile-0" role="img" aria-label={say('Right answers in a row:')} />{p.streak}</span>}
             <CountUp value={p.score} className="text-lg font-black tabular-nums" />
           </RankRow>
         );
@@ -82,7 +83,7 @@ function TeamList({ teams, fromMs }) {
         {rows.map((t, i) => (
           <RankRow key={t.id} rows={rows} row={t} data-key={t.id} className="anim-rise py-3 low:py-2" style={stagger(i, 70, fromMs)}>
             <TeamDot team={t} className="h-6 w-6" />
-            <span className="min-w-0 flex-1 break-words text-lg">{t.name}</span>
+            <span className="min-w-0 flex-1 break-words text-lg">{teamName(t)}</span>
             <span className="hidden text-sm font-semibold sm:inline">{counted(t.members, 'player')}</span>
             <CountUp value={t.score} className="text-xl font-black tabular-nums" />
           </RankRow>
@@ -104,8 +105,8 @@ export function Boards({ players, teamBoard, teams = [], fromMs = 0, brief = fal
   const teamMode = teamBoard?.length > 0;
   return (
     <div className={clsx('grid grid-cols-1 items-start gap-4', teamMode && 'md:grid-cols-2')}>
-      {teamMode && <Board title="Team standings" order={0} fromMs={fromMs}><TeamList teams={teamBoard} fromMs={fromMs + 100} /></Board>}
-      <Board title={teamMode ? 'Top individuals' : 'Leaderboard'} order={1} fromMs={fromMs}><PlayerList players={players} teams={teams} fromMs={fromMs + 100} brief={brief} /></Board>
+      {teamMode && <Board title={say('Team standings')} order={0} fromMs={fromMs}><TeamList teams={teamBoard} fromMs={fromMs + 100} /></Board>}
+      <Board title={teamMode ? say('Top individuals') : say('Leaderboard')} order={1} fromMs={fromMs}><PlayerList players={players} teams={teams} fromMs={fromMs + 100} brief={brief} /></Board>
     </div>
   );
 }

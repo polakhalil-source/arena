@@ -7,6 +7,7 @@ import { useSecondsLeft } from '../../hooks/useSecondsLeft.js';
 import { useSettled } from '../../hooks/useSettled.js';
 import { serverNow } from '../../lib/clock.js';
 import { dirOf } from '../../lib/direction.js';
+import { say, sayWith } from '../../lib/i18n.js';
 import { useConnection } from '../../lib/socket.js';
 import { Dock, DockContext } from './inputs/Dock.jsx';
 import { MultiChoice, SingleChoice } from './inputs/ChoiceInputs.jsx';
@@ -35,7 +36,7 @@ function Prompt({ question, opensAt }) {
       {picture && (
         <QuestionPicture question={question} opensAt={opensAt} hug={large} className={beside ? 'h-28 short:h-24 sm:h-[26vh] flat:h-20' : foldable ? 'max-h-[40vh] sm:h-[26vh] flat:h-[60vh] flat:max-h-none' : 'h-[26vh] short:h-[22vh]'}>
           {foldable && (
-            <button type="button" onClick={() => setLarge(!large)} aria-label={large ? 'Make the picture smaller' : 'Make the picture larger'} className="absolute inset-0 grid place-items-end rounded-xl p-1 sm:hidden flat:grid">
+            <button type="button" onClick={() => setLarge(!large)} aria-label={large ? say('Make the picture smaller') : say('Make the picture larger')} className="absolute inset-0 grid place-items-end rounded-xl p-1 sm:hidden flat:grid">
               <span className="grid h-7 w-7 place-items-center rounded-lg bg-raised"><Size className="h-4 w-4" aria-hidden /></span>
             </button>
           )}
@@ -61,9 +62,9 @@ function Answered({ question, answer }) {
   return (
     <div className="anim-pop my-auto space-y-4 py-6 text-center" role="status">
       <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white paper text-brand"><Icon className="h-11 w-11" strokeWidth={2.5} aria-hidden /></span>
-      <h1 className="text-balance text-4xl font-black tracking-tight">{answer.sent ? 'Answer locked in' : online ? 'Sending your answer…' : 'Saved on your phone'}</h1>
+      <h1 className="text-balance text-4xl font-black tracking-tight rtl:leading-snug">{answer.sent ? say('Answer locked in') : online ? say('Sending your answer…') : say('Saved on your phone')}</h1>
       {text && <p dir="auto" className="card mx-auto w-fit max-w-full break-words px-5 py-3 text-xl font-bold">{text}</p>}
-      <p className="text-lg font-semibold">{answer.sent || online ? 'Hang tight, waiting for the results.' : 'It will be sent the moment you are back online.'}</p>
+      <p className="text-lg font-semibold">{answer.sent || online ? say('Hang tight, waiting for the results.') : say('It will be sent the moment you are back online.')}</p>
     </div>
   );
 }
@@ -74,8 +75,8 @@ function Frozen({ frozen }) {
   return (
     <div className="anim-fade fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-primary/95 text-center" role="alert">
       <Snowflake className="h-24 w-24" aria-hidden />
-      <p className="text-5xl font-black tracking-tight">Frozen!</p>
-      {frozen.from && <p className="text-xl font-bold">by <bdi>{frozen.from}</bdi></p>}
+      <p className="text-5xl font-black tracking-tight">{say('Frozen!')}</p>
+      {frozen.from && <p className="text-xl font-bold">{sayWith('by {name}', { name: <bdi>{frozen.from}</bdi> })}</p>}
       <p className="grid h-20 w-20 place-items-center rounded-full bg-white text-4xl font-black tabular-nums paper">{seconds}</p>
     </div>
   );

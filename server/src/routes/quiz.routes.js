@@ -202,7 +202,7 @@ router.post('/:id/duplicate', requireAuth, async (req, res, next) => {
     delete data._id; delete data.__v;
     delete data.createdAt; delete data.updatedAt; delete data.savedBy;
     data.owner = req.user._id;
-    data.title = `${original.title} (copy)`;
+    data.title = `${original.title} ${/\p{Script=Arabic}/u.test(original.title) ? '(نسخة)' : '(copy)'}`; // in the language of the title
     data.visibility = 'private';
     data.playCount = 0;
     // strip _id from nested questions and subdocs so new IDs are generated

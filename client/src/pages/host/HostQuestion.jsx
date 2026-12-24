@@ -5,6 +5,7 @@ import { MultiplierBadge } from '../../components/MultiplierBadge.jsx';
 import { QuestionClips, QuestionPicture } from '../../components/QuestionMedia.jsx';
 import { Shape } from '../../components/Shape.jsx';
 import { dirOf } from '../../lib/direction.js';
+import { say, sayWith } from '../../lib/i18n.js';
 import { CHOICE_TYPES, TYPE_LABELS, lookOf } from '../../lib/questionTypes.js';
 
 /** Things to put in order, to match or to sort. As large as the room for all of them allows. */
@@ -66,8 +67,8 @@ function Body({ question: q }) {
       </div>
     );
   }
-  if (q.type === 'draw') return <Meanwhile Icon={Palette}>Players are drawing. Their drawings appear here with the results.</Meanwhile>;
-  if (q.type === 'typing') return <Meanwhile Icon={Keyboard}>Players are typing their answers…</Meanwhile>;
+  if (q.type === 'draw') return <Meanwhile Icon={Palette}>{say('Players are drawing. Their drawings appear here with the results.')}</Meanwhile>;
+  if (q.type === 'typing') return <Meanwhile Icon={Keyboard}>{say('Players are typing their answers…')}</Meanwhile>;
   return null;
 }
 
@@ -99,9 +100,9 @@ export function HostQuestion({ game }) {
           and the board takes all the height that the answers leave. */}
       <div className="grid grid-cols-2 items-center gap-3 md:grow md:grid-cols-[7rem_minmax(0,1fr)_7rem] md:gap-5">
         <CountdownNumber {...clock} className="h-14 w-14 text-2xl md:h-28 md:w-28 md:text-6xl low:h-24 low:w-24 low:text-5xl" />
-        <p className="text-end font-bold md:order-last md:text-center"><span className="text-2xl font-black tabular-nums md:block md:text-6xl low:text-5xl">{answeredCount}</span> of {totalParticipants} answered</p>
+        <p className="text-end font-bold md:order-last md:text-center">{sayWith('{count} of {total} answered', { count: <span className="text-2xl font-black tabular-nums md:block md:text-6xl low:text-5xl">{answeredCount}</span>, total: totalParticipants })}</p>
         <div className="anim-rise card col-span-2 flex flex-col gap-4 border-0 p-5 shadow-float dark:ring-1 dark:ring-line-strong/50 md:col-span-1 md:h-full md:p-7 low:gap-3 low:p-5">
-          <div className="flex items-center justify-center gap-2 font-bold text-ink-soft">{TYPE_LABELS[question.type]}<MultiplierBadge multiplier={question.multiplier}>{question.roundType === 'mystery' ? 'Mystery points' : undefined}</MultiplierBadge></div>
+          <div className="flex items-center justify-center gap-2 font-bold text-ink-soft">{say(TYPE_LABELS[question.type])}<MultiplierBadge multiplier={question.multiplier}>{question.roundType === 'mystery' ? say('Mystery points') : undefined}</MultiplierBadge></div>
           <div className={clsx('flex flex-col gap-4 low:gap-3', question.imageUrl || question.videoUrl ? 'grow' : 'my-auto')}>
             <Prompt question={question} />
             {question.imageUrl && <QuestionPicture question={question} opensAt={opensAt} className="h-[30vh] grow" />}

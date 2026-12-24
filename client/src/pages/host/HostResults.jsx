@@ -11,6 +11,7 @@ import { Strokes } from '../../components/Strokes.jsx';
 import { TeamDot, TeamPill } from '../../components/Team.jsx';
 import { Confetti, stagger } from '../../lib/anim.jsx';
 import { dirOf } from '../../lib/direction.js';
+import { pageDir, say } from '../../lib/i18n.js';
 import { CHOICE_TYPES, lookOf } from '../../lib/questionTypes.js';
 import { sound } from '../../lib/sound.js';
 import { Prompt, promptSize } from './HostQuestion.jsx';
@@ -40,7 +41,7 @@ function Choices({ question, reveal }) {
   const oneRow = question.choices.every((c) => c.text.length <= 60) && !(isPoll && question.choices.length === 4) && COLUMNS[question.choices.length]; // a poll shows percentages too: four of those are too much for one row
   return (
     <>
-      {isPoll && <Caption>Poll results. No right or wrong!</Caption>}
+      {isPoll && <Caption>{say('Poll results. No right or wrong!')}</Caption>}
       <div dir={dirOf(question)} className={clsx('grid grid-cols-1 gap-3 sm:grid-cols-2', oneRow)}>
         {question.choices.map((c, i) => {
           const right = correctChoiceIds.includes(c.id);
@@ -49,7 +50,7 @@ function Choices({ question, reveal }) {
           return (
             <div key={c.id} style={stagger(i, 80)} className={clsx('anim-rise rounded-xl p-4 text-lg font-bold leading-snug low:py-3', lit ? `choice-${look} text-white` : 'bg-mist')}>
               <div className="flex items-start gap-2.5">
-                {right ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white paper text-correct"><Check className="h-5 w-5" strokeWidth={4} role="img" aria-label="Correct answer" /></span> : <Shape index={look} className={clsx('mt-0.5 h-6 w-6', !lit && `choice-ink-${look}`)} />}
+                {right ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white paper text-correct"><Check className="h-5 w-5" strokeWidth={4} role="img" aria-label={say('Correct answer')} /></span> : <Shape index={look} className={clsx('mt-0.5 h-6 w-6', !lit && `choice-ink-${look}`)} />}
                 <span dir="auto" className="min-w-0 flex-1 break-words">{c.text}</span>
                 <span className="shrink-0 text-2xl font-black leading-none tabular-nums">{counts[i]}{isPoll && ` · ${Math.round((counts[i] / total) * 100)}%`}</span>
               </div>
@@ -73,10 +74,10 @@ const MARKS = [
 
 /** What people typed, each with the means to overrule the grading: a list of accepted answers never has everything. */
 function TypedAnswers({ rows, onGrade }) {
-  if (!rows.length) return <Caption>No answers submitted.</Caption>;
+  if (!rows.length) return <Caption>{say('No answers submitted.')}</Caption>;
   return (
     <div className={clsx('mx-auto grid grid-cols-1 gap-2', rows.length > 3 ? 'max-w-xl lg:max-w-none lg:grid-cols-2' : 'max-w-xl')}>
-      <div className="col-span-full"><Caption>Not graded the way you see it? Change it here, scores follow at once.</Caption></div>
+      <div className="col-span-full"><Caption>{say('Not graded the way you see it? Change it here, scores follow at once.')}</Caption></div>
       {rows.map((row, i) => (
         <div key={row.text} style={stagger(i, 60)} className={clsx('anim-rise flex items-center gap-2 rounded-xl px-3 py-2', row.correct ? 'bg-correct-soft' : 'bg-wrong-soft')}>
           <div className="min-w-0 flex-1">
@@ -84,7 +85,7 @@ function TypedAnswers({ rows, onGrade }) {
             <Faces list={row.avatars} />
           </div>
           {MARKS.map(({ correct, Icon, label, on }) => (
-            <button key={label} type="button" aria-label={`${label}: ${row.text}`} aria-pressed={row.correct === correct} onClick={() => row.correct !== correct && onGrade(row.text, correct)}
+            <button key={label} type="button" aria-label={`${say(label)}: ${row.text}`} aria-pressed={row.correct === correct} onClick={() => row.correct !== correct && onGrade(row.text, correct)}
               className={clsx('btn-icon', row.correct === correct ? on : 'bg-raised')}><Icon strokeWidth={3} aria-hidden /></button>
           ))}
         </div>
@@ -95,7 +96,7 @@ function TypedAnswers({ rows, onGrade }) {
 
 const Typed = ({ reveal, onGrade }) => (
   <>
-    <p className={`${RIGHT} mx-auto w-fit max-w-full break-words px-5 text-center text-xl`}><span className="hint font-semibold">Accepted: </span><bdi>{reveal.acceptedAnswers.join(' · ')}</bdi></p>
+    <p className={`${RIGHT} mx-auto w-fit max-w-full break-words px-5 text-center text-xl`}><span className="hint font-semibold">{say('Accepted:')} </span><bdi>{reveal.acceptedAnswers.join(' · ')}</bdi></p>
     <TypedAnswers rows={reveal.breakdown.typed} onGrade={onGrade} />
   </>
 );
@@ -110,8 +111,8 @@ function Blanks({ question, reveal, onGrade }) {
           <div key={b.id} style={stagger(i, 80)} className="anim-rise min-w-0">
             <p className={`${RIGHT} flex items-center gap-3 text-lg`}><Number>{i + 1}</Number><span dir="auto" className="min-w-0 flex-1 break-words">{b.acceptedAnswers.join(' · ')}</span></p>
             {rows.length > 0 && (
-              <details dir="ltr">
-                <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-primary">What people wrote ({rows.length})</summary>
+              <details dir={pageDir()}>
+                <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-primary">{say('What people wrote ({count})', { count: rows.length })}</summary>
                 <TypedAnswers rows={rows} onGrade={(text, correct) => onGrade(text, correct, i)} />
               </details>
             )}
@@ -126,10 +127,10 @@ const Stat = ({ label, value }) => <div className="p-3 low:flex low:items-baseli
 
 function PartialStats({ stats }) {
   return (
-    <div className="mx-auto grid w-full max-w-lg grid-cols-3 divide-x divide-line self-start rounded-xl border border-line text-center">
-      <Stat label="Submitted" value={stats.submittedCount} />
-      <Stat label="Perfect" value={stats.perfectCount} />
-      <Stat label="Average" value={`${Math.round(stats.averagePartial * 100)}%`} />
+    <div className="mx-auto grid w-full max-w-lg grid-cols-3 divide-x divide-line rtl:divide-x-reverse self-start rounded-xl border border-line text-center">
+      <Stat label={say('Submitted')} value={stats.submittedCount} />
+      <Stat label={say('Perfect')} value={stats.perfectCount} />
+      <Stat label={say('Average')} value={`${Math.round(stats.averagePartial * 100)}%`} />
     </div>
   );
 }
@@ -176,20 +177,20 @@ function Gallery({ reveal, teams }) {
   const { drawings, breakdown: { draw } } = reveal;
   return (
     <>
-      <Caption>{draw.submittedCount} of {draw.totalParticipants} players submitted a drawing</Caption>
+      <Caption>{say('{count} of {total} players submitted a drawing', { count: draw.submittedCount, total: draw.totalParticipants })}</Caption>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {drawings.slice(0, shown).map((d, i) => (
           <figure key={d.participantId} style={stagger(i % DRAWINGS_AT_ONCE, 60)} className="anim-rise overflow-hidden rounded-xl border border-line">
             <Strokes strokes={d.strokes} />
             <figcaption className="flex items-center gap-2 bg-mist p-2">
               <Avatar seed={d.avatarSeed} size={32} />
-              <span dir="auto" className="min-w-0 flex-1 truncate text-left font-bold">{d.nickname}</span>
+              <span dir="auto" className="min-w-0 flex-1 truncate text-left rtl:text-right font-bold">{d.nickname}</span>
               {teams.filter((t) => t.id === d.teamId).map((t) => <Fragment key={t.id}><TeamDot team={t} className="h-4 w-4 sm:hidden" /><TeamPill team={t} className="hidden shrink-0 !px-2 !py-0.5 !text-xs sm:inline-block" /></Fragment>)}
             </figcaption>
           </figure>
         ))}
       </div>
-      {drawings.length > shown && <button type="button" onClick={() => setShown(shown + DRAWINGS_AT_ONCE)} className="btn-secondary mx-auto flex">Show more ({drawings.length - shown})</button>}
+      {drawings.length > shown && <button type="button" onClick={() => setShown(shown + DRAWINGS_AT_ONCE)} className="btn-secondary mx-auto flex">{say('Show more ({count})', { count: drawings.length - shown })}</button>}
     </>
   );
 }
@@ -206,8 +207,8 @@ export function HostResults({ game }) {
         <div className="space-y-5 lg:col-start-2 lg:self-end low:space-y-3">
           {(fastest || question.multiplier > 1) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {question.multiplier > 1 && <span className="anim-pop" style={{ '--delay': '300ms' }}><MultiplierBadge multiplier={question.multiplier}>{question.roundType === 'mystery' ? <><Dices className="h-4 w-4" aria-hidden />It was {question.multiplier}X points!</> : `${question.multiplier}X points`}</MultiplierBadge></span>}
-              {fastest && <span className="anim-pop flex max-w-full items-center gap-2 rounded-full bg-gold-soft px-3 py-1 font-bold" style={{ '--delay': '400ms' }}><Zap className="h-5 w-5 shrink-0" aria-hidden />Fastest: <Avatar seed={fastest.avatarSeed} size={28} /><bdi>{fastest.nickname}</bdi> {(fastest.responseMs / 1000).toFixed(1)}s</span>}
+              {question.multiplier > 1 && <span className="anim-pop" style={{ '--delay': '300ms' }}><MultiplierBadge multiplier={question.multiplier}>{question.roundType === 'mystery' ? <><Dices className="h-4 w-4" aria-hidden />{say('It was {n}X points!', { n: question.multiplier })}</> : undefined}</MultiplierBadge></span>}
+              {fastest && <span className="anim-pop flex max-w-full items-center gap-2 rounded-full bg-gold-soft px-3 py-1 font-bold" style={{ '--delay': '400ms' }}><Zap className="h-5 w-5 shrink-0" aria-hidden />{say('Fastest:')} <Avatar seed={fastest.avatarSeed} size={28} /><bdi>{fastest.nickname}</bdi> {say('{seconds}s', { seconds: (fastest.responseMs / 1000).toFixed(1) })}</span>}
             </div>
           )}
           <div className="flex flex-col items-center justify-center gap-4 low:flex-row low:gap-6">

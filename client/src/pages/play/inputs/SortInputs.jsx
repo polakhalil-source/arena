@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { CheckCheck } from 'lucide-react';
 import { Shape } from '../../../components/Shape.jsx';
 import { dirOf } from '../../../lib/direction.js';
+import { say } from '../../../lib/i18n.js';
 import { Dock, Hint, SubmitButton, useDraft } from './Dock.jsx';
 
 // Their text is that of a surface, but they stand on the stage: so does their focus ring.
@@ -18,7 +19,7 @@ export function OrderingInput({ question, onSubmit, draft }) {
   useDraft(draft, () => response);
   return (
     <>
-      <Hint>Tap the items in the right order: first, second, third…</Hint>
+      <Hint>{say('Tap the items in the right order: first, second, third…')}</Hint>
       <div dir={dirOf(question)} className="space-y-2">
         {question.items.map((it) => {
           const place = order.indexOf(it.id) + 1;
@@ -32,7 +33,7 @@ export function OrderingInput({ question, onSubmit, draft }) {
       </div>
       <Dock>
         <SubmitButton disabled={!response} onClick={() => onSubmit(response)}>
-          Submit{rest.length > 0 && order.length > 0 && ` (${order.length}/${question.items.length})`}
+          {say('Submit')}{rest.length > 0 && order.length > 0 && ` (${order.length}/${question.items.length})`}
         </SubmitButton>
       </Dock>
     </>
@@ -61,7 +62,7 @@ export function MatchInput({ question, onSubmit, draft }) {
 
   return (
     <>
-      <Hint>Tap an item, then the one it belongs to.</Hint>
+      <Hint>{say('Tap an item, then the one it belongs to.')}</Hint>
       <div dir={dirOf(question)} className="grid grid-cols-2 gap-3">
         {SIDES.map((items, side) => (
           <div key={side} className="flex flex-col gap-2">
@@ -74,7 +75,7 @@ export function MatchInput({ question, onSubmit, draft }) {
                   className={pair ? `choice-${look} tile flex min-h-14 w-full grow items-center gap-2 px-3 py-2.5 text-start transition active:shadow-pressed` : clsx(ON_STAGE, ROW, 'grow !text-base', isHeld && 'ring-4 ring-gold')}>
                   {pair && <Shape index={look} className="h-5 w-5" />}
                   <span dir="auto" className="block min-w-0 flex-1 break-words">{it.text}</span>
-                  {pair && <span className="sr-only">goes with {SIDES[1 - side].find((other) => other.id === pair[1 - side]).text}</span>}
+                  {pair && <span className="sr-only">{say('goes with {other}', { other: SIDES[1 - side].find((other) => other.id === pair[1 - side]).text })}</span>}
                 </button>
               );
             })}
@@ -83,7 +84,7 @@ export function MatchInput({ question, onSubmit, draft }) {
       </div>
       <Dock>
         <SubmitButton disabled={!response} onClick={() => onSubmit(response)}>
-          Submit ({pairs.length}/{question.lefts.length})
+          {say('Submit')} ({pairs.length}/{question.lefts.length})
         </SubmitButton>
       </Dock>
     </>
@@ -114,7 +115,7 @@ export function ClassifyInput({ question, onSubmit, draft }) {
 
   return (
     <>
-      <Hint>{current ? 'Where does this belong?' : 'All sorted. Tap one to move it.'}</Hint>
+      <Hint>{current ? say('Where does this belong?') : say('All sorted. Tap one to move it.')}</Hint>
       <div className="card grid items-center px-4 py-4" aria-live="polite">
         {items.map((it) => (
           <p key={it.id} dir="auto" aria-current={it === current || undefined}
@@ -135,7 +136,7 @@ export function ClassifyInput({ question, onSubmit, draft }) {
       {sorted.length > 0 && (
         <div dir={dirOf(question)} className="flex flex-wrap gap-2">
           {categories.flatMap((c, i) => items.filter((it) => placed[it.id] === c.id).map((it) => (
-            <button key={it.id} type="button" onClick={() => takeBack(it.id)} aria-label={`Move ${it.text} out of ${c.name}`}
+            <button key={it.id} type="button" onClick={() => takeBack(it.id)} aria-label={say('Move {item} out of {category}', { item: it.text, category: c.name })}
               className={`${ON_STAGE} anim-pop flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-raised py-1.5 pe-3 ps-1.5 text-start font-bold`}>
               <span className={`choice-${i} grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white`}><Shape index={i} className="h-4 w-4" /></span>
               <span dir="auto" className="min-w-0 break-words">{it.text}</span>
@@ -145,7 +146,7 @@ export function ClassifyInput({ question, onSubmit, draft }) {
       )}
       {later.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">Still to come:</span>
+          <span className="text-sm font-semibold">{say('Still to come:')}</span>
           {later.map((it) => (
             <button key={it.id} type="button" onClick={() => setChosen(it.id)} dir="auto" className="min-h-11 max-w-full break-words rounded-xl bg-white/15 px-3 py-1.5 text-start font-semibold transition-colors hover:bg-white/25">{it.text}</button>
           ))}
@@ -153,7 +154,7 @@ export function ClassifyInput({ question, onSubmit, draft }) {
       )}
       <Dock>
         <SubmitButton disabled={!response} onClick={() => onSubmit(response)}>
-          Submit ({sorted.length}/{items.length})
+          {say('Submit')} ({sorted.length}/{items.length})
         </SubmitButton>
       </Dock>
     </>

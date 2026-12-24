@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm.jsx';
 import { api } from '../lib/api.js';
+import { say } from '../lib/i18n.js';
 import { useAuthStore } from '../store/auth.js';
 
 const FIELDS = [
@@ -17,7 +18,7 @@ export function Login() {
   }
 
   return (
-    <AuthForm title="Welcome back" subtitle="Log in to make quizzes and host games." fields={FIELDS} submitLabel="Log in" busyLabel="Logging in…" onSubmit={logIn}
-      footer={<>New here? <Link to="/register" state={state} className="inline-block py-2 font-bold text-primary underline-offset-4 hover:underline">Create an account</Link></>} />
+    <AuthForm title={say('Welcome back')} subtitle={say('Log in to make quizzes and host games.')} fields={FIELDS} submitLabel={say('Log in')} busyLabel={say('Logging in…')} onSubmit={logIn}
+      footer={<>{say('New here?')} <Link to="/register" state={state} className="inline-block py-2 font-bold text-primary underline-offset-4 hover:underline">{say('Create an account')}</Link></>} />
   );
 }

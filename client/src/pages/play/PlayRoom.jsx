@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { CinematicIntro, useIntroPlaying } from '../../components/CinematicIntro.jsx';
 import { CountdownBar, CountdownNumber, CountdownSounds } from '../../components/Countdown.jsx';
+import { LanguageButton } from '../../components/LanguageButton.jsx';
 import { useNextPicture } from '../../components/QuestionMedia.jsx';
 import { EmoteBar, Reactions } from '../../components/Reactions.jsx';
 import { Connecting, ConnectionBanner, MuteButton } from '../../components/RoomStatus.jsx';
@@ -12,6 +13,7 @@ import { ThemeButton } from '../../components/ThemeButton.jsx';
 import { TeamPill } from '../../components/Team.jsx';
 import { useRoomAudio } from '../../hooks/useRoomAudio.js';
 import { useWakeLock } from '../../hooks/useWakeLock.js';
+import { relay, say } from '../../lib/i18n.js';
 import { paintBrowserBar } from '../../lib/theme.js';
 import { PlayerLobby } from './PlayerLobby.jsx';
 import { PlayerQuestion } from './PlayerQuestion.jsx';
@@ -21,13 +23,13 @@ import { usePlayerGame } from './usePlayerGame.js';
 /** The game is over for this phone, one way or another: say why, and what to do next. */
 function Outside({ phase, error, pin }) {
   if (phase === 'replaced') {
-    return <MessageScreen role="alert" title="Playing somewhere else" text={error}><button type="button" onClick={() => window.location.reload()} className="btn-primary w-full">Play here instead</button></MessageScreen>;
+    return <MessageScreen role="alert" title={say('Playing somewhere else')} text={relay(error)}><button type="button" onClick={() => window.location.reload()} className="btn-primary w-full">{say('Play here instead')}</button></MessageScreen>;
   }
-  if (phase === 'kicked') return <MessageScreen role="alert" title="You've been removed" text={error}><Link to="/join" className="btn-primary w-full">Join another game</Link></MessageScreen>;
+  if (phase === 'kicked') return <MessageScreen role="alert" title={say("You've been removed")} text={relay(error)}><Link to="/join" className="btn-primary w-full">{say('Join another game')}</Link></MessageScreen>;
   const fixable = ['NICK_TAKEN', 'NICK_INVALID'].includes(error.code);
   return (
-    <MessageScreen title="Could not join" text={error.message}>
-      <Link to={fixable ? `/join?pin=${pin}` : '/join'} className="btn-primary w-full">{fixable ? 'Choose again' : 'Join another game'}</Link>
+    <MessageScreen title={say('Could not join')} text={relay(error.message)}>
+      <Link to={fixable ? `/join?pin=${pin}` : '/join'} className="btn-primary w-full">{fixable ? say('Choose again') : say('Join another game')}</Link>
     </MessageScreen>
   );
 }
@@ -78,11 +80,12 @@ export function PlayRoom() {
         <ConnectionBanner />
         <header className="pt-safe mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pb-2 short:pb-1">
           {question && phase !== 'finished'
-            ? <span className="pill tabular-nums">{question.index + 1} / {question.total}</span>
+            ? <span className="pill tabular-nums">{say('{n} / {total}', { n: question.index + 1, total: question.total })}</span>
             : <span dir="auto" className="min-w-0 truncate font-bold">{room.quizTitle}</span>}
           {team && phase !== 'lobby' && <TeamPill team={team} className={clsx('max-w-[40%] shrink-0 truncate', answering && 'flat:hidden')} />}
           <span className="flex-1" />
           {answering && <CountdownNumber startedAt={startedAt} limitSec={limitSec} className="h-12 min-w-12 px-1 text-2xl short:h-11 short:min-w-11" />}
+          {phase === 'lobby' && <LanguageButton />}
           {!answering && <ThemeButton />}
           <MuteButton />
         </header>

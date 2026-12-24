@@ -10,9 +10,10 @@ import { Strokes } from '../../components/Strokes.jsx';
 import { TeamDot, TeamPill } from '../../components/Team.jsx';
 import { Confetti, CountUp } from '../../lib/anim.jsx';
 import { dirOf } from '../../lib/direction.js';
+import { pageDir, say, sayWith } from '../../lib/i18n.js';
 import { lookOf } from '../../lib/questionTypes.js';
 import { winnersOf } from '../../lib/winners.js';
-import { counted, whole } from '../../lib/words.js';
+import { counted, gain, pts, teamName, whole } from '../../lib/words.js';
 
 const Solution = ({ title, dir, children }) => (
   <div className="mx-auto max-w-md">
@@ -27,7 +28,7 @@ function Part({ right, as: Tag = 'div', children }) {
   return (
     <Tag className={clsx('flex items-center gap-2.5 rounded-xl px-3 py-2 font-semibold', right === undefined ? 'bg-mist' : right ? 'bg-correct-soft' : 'bg-wrong-soft')}>
       <div className="min-w-0 flex-1 break-words">{children}</div>
-      {right !== undefined && <Icon className={clsx('h-5 w-5 shrink-0', right ? 'text-correct' : 'text-wrong')} strokeWidth={3.5} role="img" aria-label={right ? 'You got this right' : 'You got this wrong'} />}
+      {right !== undefined && <Icon className={clsx('h-5 w-5 shrink-0', right ? 'text-correct' : 'text-wrong')} strokeWidth={3.5} role="img" aria-label={right ? say('You got this right') : say('You got this wrong')} />}
     </Tag>
   );
 }
@@ -39,11 +40,11 @@ const Numbered = ({ number, children }) => (
 /** The right answer, shown the way this kind of question asks for it. */
 function CorrectAnswer({ reveal, question, drawing }) {
   const { type, yourResponse: yours } = reveal;
-  const dir = question ? dirOf(question) : 'ltr';
+  const dir = question ? dirOf(question) : pageDir();
   if (['mcq', 'truefalse', 'multi'].includes(type) && !(reveal.correct && reveal.partial === 1)) {
     const right = (question?.choices || []).map((c, i) => ({ ...c, look: lookOf(type, i) })).filter((c) => reveal.correctChoiceIds.includes(c.id));
     return (
-      <Solution dir={dir} title={right.length > 1 ? 'Correct answers:' : 'Correct answer:'}>
+      <Solution dir={dir} title={right.length > 1 ? say('Correct answers:') : say('Correct answer:')}>
         <div className="space-y-2">
           {right.map((c) => <p key={c.id} className={`choice-${c.look} tile flex items-center gap-3 px-4 py-3`}><Shape index={c.look} /><span dir="auto" className="min-w-0 flex-1 break-words">{c.text}</span></p>)}
         </div>
@@ -52,17 +53,17 @@ function CorrectAnswer({ reveal, question, drawing }) {
   }
   if (type === 'typing' && !reveal.correct) {
     return (
-      <Solution title={reveal.acceptedAnswers.length > 1 ? 'Accepted answers:' : 'Accepted answer:'}>
+      <Solution title={reveal.acceptedAnswers.length > 1 ? say('Accepted answers:') : say('Accepted answer:')}>
         <div className="space-y-2">
           <Part right><bdi>{reveal.acceptedAnswers.join(' · ')}</bdi></Part>
-          {yours?.text && <Part right={false}>You typed <bdi>{yours.text}</bdi></Part>}
+          {yours?.text && <Part right={false}>{sayWith('You typed {answer}', { answer: <bdi>{yours.text}</bdi> })}</Part>}
         </div>
       </Solution>
     );
   }
   if (type === 'ordering') {
     return (
-      <Solution dir={dir} title="Correct order:">
+      <Solution dir={dir} title={say('Correct order:')}>
         <ol className="space-y-1.5">
           {reveal.correctOrder.map((it, i) => (
             <Part key={it.id} as="li" right={yours ? yours.hits.includes(it.id) : undefined}>
@@ -75,7 +76,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
   }
   if (type === 'match') {
     return (
-      <Solution dir={dir} title="Correct pairs:">
+      <Solution dir={dir} title={say('Correct pairs:')}>
         <div className="space-y-1.5">
           {reveal.correctPairs.map((p) => (
             <Part key={p.id} right={yours ? yours.hits.includes(p.id) : undefined}>
@@ -90,7 +91,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
   }
   if (type === 'fillblank') {
     return (
-      <Solution dir={dir} title={reveal.blanks.length > 1 ? 'Correct answers:' : 'Correct answer:'}>
+      <Solution dir={dir} title={reveal.blanks.length > 1 ? say('Correct answers:') : say('Correct answer:')}>
         <ol className="space-y-1.5">
           {reveal.blanks.map((b, i) => {
             const right = yours ? Boolean(yours.blankResults?.[i]) : undefined;
@@ -98,7 +99,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
               <Part key={b.id} as="li" right={right}>
                 <Numbered number={i + 1}>
                   {b.acceptedAnswers[0]}
-                  {right === false && yours.blanks?.[i] && <span className="hint block">You wrote <bdi>{yours.blanks[i]}</bdi></span>}
+                  {right === false && yours.blanks?.[i] && <span dir={pageDir()} className="hint block text-start">{sayWith('You wrote {answer}', { answer: <bdi>{yours.blanks[i]}</bdi> })}</span>}
                 </Numbered>
               </Part>
             );
@@ -109,7 +110,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
   }
   if (type === 'hotspot') {
     return (
-      <Solution title={reveal.hotspots.length === 1 ? 'The correct spot:' : 'The correct spots:'}>
+      <Solution title={reveal.hotspots.length === 1 ? say('The correct spot:') : say('The correct spots:')}>
         <RegionImage src={question.imageUrl} maxHeight="40vh">
           {reveal.hotspots.map((h, i) => <Region key={h.id} region={h} label={h.label || i + 1} />)}
           {(yours?.clicks || []).map((c, i) => <span key={i} className="absolute -ml-2.5 -mt-2.5 h-5 w-5 rounded-full bg-wrong ring-[3px] ring-white" style={{ left: `${c.x}%`, top: `${c.y}%` }} />)}
@@ -119,7 +120,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
   }
   if (type === 'classify') {
     return (
-      <Solution dir={dir} title="Correct sorting:">
+      <Solution dir={dir} title={say('Correct sorting:')}>
         <div className="space-y-3">
           {reveal.categories.map((c, i) => (
             <div key={c.id} className="space-y-1.5">
@@ -132,7 +133,7 @@ function CorrectAnswer({ reveal, question, drawing }) {
     );
   }
   if (type === 'draw' && drawing) {
-    return <Solution title="Your drawing. Everybody's are on the big screen!"><Strokes strokes={drawing} className="rounded-xl border border-line" /></Solution>;
+    return <Solution title={say("Your drawing. Everybody's are on the big screen!")}><Strokes strokes={drawing} className="rounded-xl border border-line" /></Solution>;
   }
   return null;
 }
@@ -141,13 +142,13 @@ const HalfStar = (props) => <span className="grid [&>*]:[grid-area:1/1]"><Star {
 
 /** What to say about an answer, and which colour the whole room takes (see [data-tone] in index.css). */
 function verdict({ answered, missed, correct, partial, isPoll, isDraw }) {
-  if (missed) return { Icon: Hand, title: 'You missed this one', tone: '' };
-  if (!answered) return { Icon: TimerOff, title: 'Time ran out', tone: '' };
-  if (isDraw) return { Icon: Palette, title: 'Drawing submitted!', tone: '' };
-  if (isPoll) return { Icon: ChartColumn, title: 'Thanks for voting!', tone: '' };
-  if (partial > 0 && partial < 1) return { Icon: HalfStar, title: `Partly right (${Math.round(partial * 100)}%)`, tone: 'partly' };
-  if (correct) return { Icon: Check, title: 'Correct!', tone: 'correct' };
-  return { Icon: X, title: 'Not quite', tone: 'wrong' };
+  if (missed) return { Icon: Hand, title: say('You missed this one'), tone: '' };
+  if (!answered) return { Icon: TimerOff, title: say('Time ran out'), tone: '' };
+  if (isDraw) return { Icon: Palette, title: say('Drawing submitted!'), tone: '' };
+  if (isPoll) return { Icon: ChartColumn, title: say('Thanks for voting!'), tone: '' };
+  if (partial > 0 && partial < 1) return { Icon: HalfStar, title: say('Partly right ({percent}%)', { percent: Math.round(partial * 100) }), tone: 'partly' };
+  if (correct) return { Icon: Check, title: say('Correct!'), tone: 'correct' };
+  return { Icon: X, title: say('Not quite'), tone: 'wrong' };
 }
 export const toneOf = (reveal) => verdict(reveal).tone;
 
@@ -157,10 +158,10 @@ const hasWon = (game) => championsOf(game).some((c) => c.id === (game.room.teamM
 /** The news of each new screen in one sentence, for whoever listens to the phone instead of looking at it. */
 export function spoken(game, answering) {
   const { phase, question, reveal, final } = game;
-  if (answering) return `Question ${question.index + 1} of ${question.total}: ${question.prompt.replace(/_{3,}/g, 'blank')}`;
+  if (answering) return say('Question {n} of {total}: {text}', { n: question.index + 1, total: question.total, text: question.prompt.replace(/_{3,}/g, say('blank')) });
   if (phase === 'question' && question.type === 'slide') return question.slideContent.text;
-  if (phase === 'reveal') return `${verdict(reveal).title} ${counted(reveal.pointsEarned, 'point')}, place ${reveal.placement}`;
-  if (phase === 'finished') return `${hasWon(game) ? 'You won!' : 'The game is over.'} Place ${final.you.place} of ${final.you.of}`;
+  if (phase === 'reveal') return say('{verdict} {points}, place {place}', { verdict: verdict(reveal).title, points: counted(reveal.pointsEarned, 'point'), place: reveal.placement });
+  if (phase === 'finished') return say(hasWon(game) ? 'You won! Place {place} of {total}' : 'The game is over. Place {place} of {total}', { place: final.you.place, total: final.you.of });
   return '';
 }
 
@@ -180,26 +181,26 @@ export function PlayerReveal({ game }) {
     <div className="my-auto space-y-4 py-2 text-center">
       <div className="anim-pop">
         <Disc Icon={Icon} />
-        <h1 className="mt-3 text-balance text-5xl font-black tracking-tight">{title}</h1>
+        <h1 className="mt-3 text-balance text-5xl font-black tracking-tight rtl:leading-snug">{title}</h1>
       </div>
-      {reveal.pointsEarned > 0 && <p className="anim-pop mx-auto w-fit rounded-full bg-black/25 px-6 py-1.5 text-3xl font-black tabular-nums" style={{ '--delay': '150ms' }}>+{whole(reveal.pointsEarned)} pts</p>}
+      {reveal.pointsEarned > 0 && <p className="anim-pop mx-auto w-fit rounded-full bg-black/25 px-6 py-1.5 text-3xl font-black tabular-nums" style={{ '--delay': '150ms' }}>{gain(reveal.pointsEarned)} {pts(reveal.pointsEarned)}</p>}
       {(question?.multiplier > 1 || reveal.doubled || reveal.isFastest) && (
         <div className="flex flex-wrap justify-center gap-2">
-          {question?.multiplier > 1 && <span className="pill">{question.roundType === 'mystery' && <Dices className="h-4 w-4" aria-hidden />}{question.multiplier}X points</span>}
-          {reveal.doubled && <span className="pill"><Dices className="h-4 w-4" aria-hidden />Double or Nothing: {reveal.pointsEarned > 0 ? 'twice the points' : 'no points'}</span>}
-          {reveal.isFastest && <span className="pill paper !bg-gold"><Zap className="h-4 w-4" aria-hidden />Fastest correct answer!</span>}
+          {question?.multiplier > 1 && <span className="pill">{question.roundType === 'mystery' && <Dices className="h-4 w-4" aria-hidden />}{say('{n}X points', { n: question.multiplier })}</span>}
+          {reveal.doubled && <span className="pill"><Dices className="h-4 w-4" aria-hidden />{reveal.pointsEarned > 0 ? say('Double or Nothing: twice the points') : say('Double or Nothing: no points')}</span>}
+          {reveal.isFastest && <span className="pill paper !bg-gold"><Zap className="h-4 w-4" aria-hidden />{say('Fastest correct answer!')}</span>}
         </div>
       )}
       <div className="anim-rise card divide-y divide-line" style={{ '--delay': '100ms' }}>
-        <div className="grid grid-cols-3 divide-x divide-line">
-          <Stat label="Score"><CountUp from={reveal.totalScore - reveal.pointsEarned} value={reveal.totalScore} delayMs={400} /></Stat>
-          <Stat label="Place">#{reveal.placement}</Stat>
-          <Stat label="Streak"><Flame className={clsx('h-6 w-6', reveal.streak ? 'text-tile-0' : 'text-line-strong')} aria-hidden />{reveal.streak}</Stat>
+        <div className="grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse">
+          <Stat label={say('Score')}><CountUp from={reveal.totalScore - reveal.pointsEarned} value={reveal.totalScore} delayMs={400} /></Stat>
+          <Stat label={say('Place')}>{say('#{place}', { place: reveal.placement })}</Stat>
+          <Stat label={say('Streak')}><Flame className={clsx('h-6 w-6', reveal.streak ? 'text-tile-0' : 'text-line-strong')} aria-hidden />{reveal.streak}</Stat>
         </div>
         {solution && <div className="p-4">{solution}</div>}
       </div>
       <div className="space-y-3 pt-1">
-        <p className="font-semibold">{!hostOnline ? 'The host stepped away. Hang tight…' : last ? 'Waiting for the final results…' : 'Waiting for the next question…'}</p>
+        <p className="font-semibold">{!hostOnline ? say('The host stepped away. Hang tight…') : last ? say('Waiting for the final results…') : say('Waiting for the next question…')}</p>
         <Waiting />
       </div>
       {perfect && <Confetti key={reveal.questionIndex} count={40} />}
@@ -209,13 +210,13 @@ export function PlayerReveal({ game }) {
 
 function Winners({ champions, teamMode, iWon }) {
   if (!champions.length) return null;
-  if (iWon && !teamMode) return <p className="flex items-center justify-center gap-2 text-xl font-bold"><Crown aria-hidden />Champion of the arena</p>;
+  if (iWon && !teamMode) return <p className="flex items-center justify-center gap-2 text-xl font-bold"><Crown aria-hidden />{say('Champion of the arena')}</p>;
   return (
     <div className="space-y-3 text-lg font-semibold">
       <p className="flex flex-wrap items-center justify-center gap-2">
-        {champions.map((c) => (teamMode ? <TeamPill key={c.id} team={c} className="px-4 !text-lg">Team {c.name}</TeamPill> : <bdi key={c.id} className="min-w-0 break-words text-xl font-extrabold">{c.nickname}</bdi>))}
+        {champions.map((c) => (teamMode ? <TeamPill key={c.id} team={c} className="px-4 !text-lg">{say('Team {name}', { name: teamName(c) })}</TeamPill> : <bdi key={c.id} className="min-w-0 break-words text-xl font-extrabold">{c.nickname}</bdi>))}
       </p>
-      <p className="text-balance">{iWon ? (champions.length > 1 ? 'share the crown!' : 'takes the crown!') : 'won this one. Better luck next time!'}</p>
+      <p className="text-balance">{iWon ? (champions.length > 1 ? say('share the crown!') : say('takes the crown!')) : say('won this one. Better luck next time!')}</p>
     </div>
   );
 }
@@ -228,23 +229,23 @@ export function PlayerFinal({ game }) {
     <div className="space-y-4 text-center">
       <div className={clsx('anim-pop space-y-4 rounded-3xl px-2 py-8 flat:space-y-2 flat:py-3', iWon && 'paper bg-gold shadow-float')}>
         <span className={clsx('mx-auto grid h-28 w-28 place-items-center rounded-full bg-white paper flat:h-16 flat:w-16', iWon ? 'text-partly' : 'text-brand')}><Icon className="h-16 w-16 flat:h-10 flat:w-10" strokeWidth={2.25} aria-hidden /></span>
-        <h1 className="text-balance text-5xl font-black tracking-tight">{iWon ? 'YOU WON!' : 'Game Over!'}</h1>
+        <h1 className="text-balance text-5xl font-black tracking-tight rtl:leading-snug">{iWon ? say('YOU WON!') : say('Game Over!')}</h1>
         <Winners champions={championsOf(game)} teamMode={room.teamMode} iWon={iWon} />
       </div>
-      <div className="card grid grid-cols-2 divide-x divide-line">
-        <Stat label="Score">{whole(you.score)}</Stat>
-        <Stat label="Place">#{you.place} of {you.of}</Stat>
-        {reward && <p className="col-span-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line !border-l-0 p-3 font-bold"><span>+{whole(reward.xp)} XP</span><span className="flex items-center gap-1">+{reward.coins}<Coins className="h-5 w-5 text-tile-2" role="img" aria-label="coins" /></span><span className="hint">Now level {reward.level}</span></p>}
+      <div className="card grid grid-cols-2 divide-x divide-line rtl:divide-x-reverse">
+        <Stat label={say('Score')}>{whole(you.score)}</Stat>
+        <Stat label={say('Place')}>{say('#{place} of {total}', { place: you.place, total: you.of })}</Stat>
+        {reward && <p className="col-span-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line !border-x-0 p-3 font-bold"><span>{say('{xp} XP', { xp: gain(reward.xp) })}</span><span className="flex items-center gap-1">{gain(reward.coins)}<Coins className="h-5 w-5 text-tile-2" role="img" aria-label={say('coins')} /></span><span className="hint">{say('Now level {level}', { level: reward.level })}</span></p>}
       </div>
       {room.teamMode && (
         <section className="card p-4 text-start">
-          <h2 className="mb-3 text-xl font-extrabold">Team standings</h2>
+          <h2 className="mb-3 text-xl font-extrabold">{say('Team standings')}</h2>
           <FairScoreNote teams={teamLeaderboard} />
           <ol className="space-y-2">
             {teamLeaderboard.map((t) => (
               <RankRow key={t.id} rows={teamLeaderboard} row={t} mine={t.id === team?.id} className="py-2.5">
                 <TeamDot team={t} className="h-5 w-5" />
-                <span className="min-w-0 flex-1 break-words">{t.name}</span>
+                <span className="min-w-0 flex-1 break-words">{teamName(t)}</span>
                 <span className="font-black tabular-nums">{whole(t.score)}</span>
               </RankRow>
             ))}
@@ -252,7 +253,7 @@ export function PlayerFinal({ game }) {
         </section>
       )}
       <section className="card p-4 text-start">
-        <h2 className="mb-3 text-xl font-extrabold">{room.teamMode ? 'Top individuals' : 'Leaderboard'}</h2>
+        <h2 className="mb-3 text-xl font-extrabold">{room.teamMode ? say('Top individuals') : say('Leaderboard')}</h2>
         <ol className="space-y-2">
           {leaderboard.map((p) => {
             const t = room.teams.find((x) => x.id === p.teamId);
@@ -260,8 +261,8 @@ export function PlayerFinal({ game }) {
               <RankRow key={p.id} rows={leaderboard} row={p} mine={p.id === me.id} className="py-2">
                 <Avatar seed={p.avatarSeed} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-left">{p.nickname}</span>
-                  {t && <span className="flex items-center gap-1.5 text-sm font-semibold"><TeamDot team={t} className="h-3 w-3" />{t.name}</span>}
+                  <span dir="auto" className="block truncate text-left rtl:text-right">{p.nickname}</span>
+                  {t && <span className="flex items-center gap-1.5 text-sm font-semibold"><TeamDot team={t} className="h-3 w-3" />{teamName(t)}</span>}
                 </span>
                 <span className="font-black tabular-nums">{whole(p.score)}</span>
               </RankRow>
@@ -269,7 +270,7 @@ export function PlayerFinal({ game }) {
           })}
         </ol>
       </section>
-      <Link to="/join" className="btn-secondary min-h-12 w-full text-lg">Join another game</Link>
+      <Link to="/join" className="btn-secondary min-h-12 w-full text-lg">{say('Join another game')}</Link>
       {(iWon || you.place <= 3) && <Confetti count={iWon ? 110 : 50} />}
     </div>
   );

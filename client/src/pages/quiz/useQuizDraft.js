@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { History } from 'lucide-react';
 import { api } from '../../lib/api.js';
+import { say } from '../../lib/i18n.js';
 import { useAuthStore } from '../../store/auth.js';
 import { askChoice, toast } from '../../store/ui.js';
 import { copyQuestion, emptyQuiz, fromServer, randomId } from './questionModel.js';
@@ -69,15 +70,15 @@ export function useQuizDraft(id) {
       let use = draft ? 'draft' : 'saved';
       if (draft && draft.basedOn !== basedOn && !(draft.editor && saved?.savedBy?.startsWith(draft.editor))) {
         use = await askChoice({
-          title: 'Bring back your unsaved changes?',
-          body: 'This device has changes that were never saved, but the quiz was saved from somewhere else in the meantime. If you bring yours back and save, they replace that version.',
-          actions: [{ value: 'draft', label: 'Bring them back' }, { value: 'saved', label: 'Discard my changes', danger: true }],
+          title: say('Bring back your unsaved changes?'),
+          body: say('This device has changes that were never saved, but the quiz was saved from somewhere else in the meantime. If you bring yours back and save, they replace that version.'),
+          actions: [{ value: 'draft', label: say('Bring them back') }, { value: 'saved', label: say('Discard my changes'), danger: true }],
         });
       }
       if (left()) return;
       if (!use) { navigate('/quizzes'); return; } // not decided: the changes stay where they are
       if (use === 'draft') {
-        toast('Your unsaved changes are back', { Icon: History });
+        toast(say('Your unsaved changes are back'), { Icon: History });
         setState({ quiz: { ...draft.quiz, questions: draft.quiz.questions.map(copyQuestion) }, dirty: true, basedOn, error: null, key });
       } else {
         writeDraft(key, null);

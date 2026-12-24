@@ -4,7 +4,9 @@ import { Avatar } from '../../components/Avatar.jsx';
 import { Boards } from '../../components/Standings.jsx';
 import { textOn } from '../../lib/color.js';
 import { Confetti, CountUp, stagger } from '../../lib/anim.jsx';
+import { say, sayWith } from '../../lib/i18n.js';
 import { placeOf, winnersOf } from '../../lib/winners.js';
+import { pts, teamName } from '../../lib/words.js';
 
 const STEPS = {
   1: { height: 'h-48 sm:h-60', color: 'bg-gold' },
@@ -16,7 +18,7 @@ const ORDER = [{ index: 1, delay: 500 }, { index: 0, delay: 900 }, { index: 2, d
 
 function Podium({ players }) {
   return (
-    <div className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-2 sm:gap-4">
+    <div dir="ltr" className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-2 sm:gap-4">
       {ORDER.map(({ index, delay }) => {
         const p = players[index];
         if (!p) return <div key={index} />;
@@ -36,15 +38,15 @@ function Podium({ players }) {
   );
 }
 
-const Names = ({ list }) => list.map((w, i) => <span key={w.id}>{i > 0 && ' & '}<bdi>{w.name || w.nickname}</bdi></span>);
+const Names = ({ list }) => list.map((w, i) => <span key={w.id}>{i > 0 && say(' & ')}<bdi>{w.name ? teamName(w) : w.nickname}</bdi></span>);
 
 /** The winning team, or the ones that share the first place, each on a board in its own colour. */
 const WinningTeams = ({ teams }) => (
   <div className={clsx('mx-auto grid w-full max-w-4xl grid-cols-1 gap-4', teams.length > 1 && 'sm:grid-cols-2')}>
     {teams.map((t, i) => (
       <div key={t.id} className={clsx('anim-pop rounded-2xl px-6 py-7 text-center shadow-float low:py-4', textOn(t.color))} style={{ ...stagger(i, 150, 150), background: t.color }}>
-        <p className="break-words text-5xl font-black tracking-tight sm:text-6xl">{t.name}</p>
-        <p className="mt-2 text-3xl font-extrabold"><CountUp from={0} value={t.score} delayMs={400} durationMs={1400} /> pts</p>
+        <p className="break-words text-5xl font-black tracking-tight sm:text-6xl">{teamName(t)}</p>
+        <p className="mt-2 text-3xl font-extrabold"><CountUp from={0} value={t.score} delayMs={400} durationMs={1400} /> {pts(t.score)}</p>
       </div>
     ))}
   </div>
@@ -58,8 +60,8 @@ export function HostFinal({ game }) {
     <div className="space-y-6 low:space-y-4">
       <div className="anim-pop flex flex-col items-center gap-3 text-center low:flex-row low:justify-center">
         <Trophy className="h-16 w-16 shrink-0 text-gold low:h-12 low:w-12" strokeWidth={2.25} aria-hidden />
-        <h1 className="min-w-0 max-w-full text-balance break-words text-4xl font-black tracking-tight sm:text-5xl">
-          {champions.length > 1 ? <>It&apos;s a tie: <Names list={champions} />!</> : champions.length ? <>{teamMode && 'Team '}<Names list={champions} /> wins!</> : 'Game Over!'}
+        <h1 className="min-w-0 max-w-full text-balance break-words text-4xl font-black tracking-tight rtl:leading-snug sm:text-5xl">
+          {champions.length ? sayWith(champions.length > 1 ? "It's a tie: {names}!" : teamMode ? 'Team {names} wins!' : '{names} wins!', { names: <Names list={champions} /> }) : say('Game Over!')}
         </h1>
       </div>
       {podium && <Podium players={leaderboard} />}

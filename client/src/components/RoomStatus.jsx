@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LoaderCircle, Volume2, VolumeX } from 'lucide-react';
 import { isMuted, setMuted } from '../lib/audio.js';
+import { say } from '../lib/i18n.js';
 import { useConnection } from '../lib/socket.js';
 
 const PATIENCE_MS = 1200; // a hiccup shorter than this is not worth a message
@@ -19,7 +20,7 @@ export function ConnectionBanner() {
   return (
     <div role="status" className="anim-drop flex items-center justify-center gap-2 bg-gold px-4 py-2 text-sm font-bold paper flat:fixed flat:inset-x-0 flat:bottom-0">
       <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden />
-      Connection lost. Reconnecting…
+      {say('Connection lost. Reconnecting…')}
     </div>
   );
 }
@@ -34,8 +35,8 @@ export function Connecting() {
   return (
     <div className="grid min-h-dvh place-content-center justify-items-center gap-3 px-4 text-center" role="status">
       <LoaderCircle className="h-10 w-10 animate-spin" aria-hidden />
-      <p className="text-xl font-bold">Connecting…</p>
-      {slow && <p>This is taking longer than usual. Please check your internet connection.</p>}
+      <p className="text-xl font-bold">{say('Connecting…')}</p>
+      {slow && <p>{say('This is taking longer than usual. Please check your internet connection.')}</p>}
     </div>
   );
 }
@@ -47,7 +48,7 @@ export function MuteButton() {
     setLocal(!muted);
   }
   return (
-    <button type="button" onClick={toggle} className="btn-icon" aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+    <button type="button" onClick={toggle} className="btn-icon" aria-label={muted ? say('Turn sound on') : say('Turn sound off')}>
       {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
     </button>
   );

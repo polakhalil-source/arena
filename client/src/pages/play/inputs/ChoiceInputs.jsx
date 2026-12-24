@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Check } from 'lucide-react';
 import { Shape } from '../../../components/Shape.jsx';
 import { dirOf } from '../../../lib/direction.js';
+import { say } from '../../../lib/i18n.js';
 import { lookOf } from '../../../lib/questionTypes.js';
 import { Dock, Hint, SubmitButton, useDraft } from './Dock.jsx';
 
@@ -35,7 +36,7 @@ function ChoiceGrid({ question, render }) {
 export function SingleChoice({ question, hiddenChoiceIds = [], onSubmit }) {
   return (
     <>
-      {question.type === 'poll' && <Hint>No wrong answers. Just pick yours!</Hint>}
+      {question.type === 'poll' && <Hint>{say('No wrong answers. Just pick yours!')}</Hint>}
       <ChoiceGrid question={question} render={(c, { className, shape, text }) => {
         const hidden = hiddenChoiceIds.includes(c.id);
         return (
@@ -56,7 +57,7 @@ export function MultiChoice({ question, onSubmit, draft }) {
   const toggle = (id) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   return (
     <>
-      <Hint>Pick all that apply, then submit.</Hint>
+      <Hint>{say('Pick all that apply, then submit.')}</Hint>
       <ChoiceGrid question={question} render={(c, { className, shape, text, long }) => {
         const on = picked.includes(c.id);
         return (
@@ -66,7 +67,7 @@ export function MultiChoice({ question, onSubmit, draft }) {
           </button>
         );
       }} />
-      <Dock><SubmitButton disabled={!response} onClick={() => onSubmit(response)}>Submit{picked.length > 0 && ` (${picked.length})`}</SubmitButton></Dock>
+      <Dock><SubmitButton disabled={!response} onClick={() => onSubmit(response)}>{say('Submit')}{picked.length > 0 && ` (${picked.length})`}</SubmitButton></Dock>
     </>
   );
 }

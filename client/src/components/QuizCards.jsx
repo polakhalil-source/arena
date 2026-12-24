@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Plus } from 'lucide-react';
+import { say } from '../lib/i18n.js';
 import { counted } from '../lib/words.js';
 import { Shape } from './Shape.jsx';
 import { LoadFailed } from './Status.jsx';
@@ -23,12 +24,12 @@ export function QuizCard({ quiz, children }) {
     <div className="card flex flex-col overflow-hidden">
       <Cover quiz={quiz} />
       <div className="flex flex-1 flex-col p-4">
-        <h3 dir="auto" className="line-clamp-2 break-words text-left text-lg font-extrabold leading-snug">{quiz.title}</h3>
-        {quiz.description && <p dir="auto" className="hint mt-1 line-clamp-2 text-left">{quiz.description}</p>}
-        <p className="hint mb-4 mt-1">{counted(quiz.questionCount, 'question')} · {quiz.visibility} · {counted(quiz.playCount, 'play')}</p>
+        <h3 dir="auto" className="line-clamp-2 break-words text-left rtl:text-right text-lg font-extrabold leading-snug">{quiz.title}</h3>
+        {quiz.description && <p dir="auto" className="hint mt-1 line-clamp-2 text-left rtl:text-right">{quiz.description}</p>}
+        <p className="hint mb-4 mt-1">{counted(quiz.questionCount, 'question')} · {say(quiz.visibility)} · {counted(quiz.playCount, 'play')}</p>
         <div className="mt-auto flex gap-2">
-          <Link to={`/quizzes/${quiz.id}/edit`} className="btn-secondary flex-1 px-3">Edit</Link>
-          <Link to={`/host/${quiz.id}`} className="btn-primary flex-1 px-3">Host</Link>
+          <Link to={`/quizzes/${quiz.id}/edit`} className="btn-secondary flex-1 px-3">{say('Edit')}</Link>
+          <Link to={`/host/${quiz.id}`} className="btn-primary flex-1 px-3">{say('Host')}</Link>
           {children}
         </div>
       </div>
@@ -51,15 +52,15 @@ export function QuizGrid({ quizzes, error, reload, renderCard, className = 'lg:g
     return (
       <div className="card flex flex-col items-center px-6 py-14 text-center">
         <div className="mb-5 flex gap-2" aria-hidden>{[0, 1, 2, 3].map((i) => <span key={i} className={`choice-${i} grid h-12 w-12 place-items-center rounded-xl text-white shadow-edge`}><Shape index={i} /></span>)}</div>
-        <p className="text-balance text-2xl font-extrabold">No quizzes yet. Create your first one!</p>
-        <p className="mb-6 mt-2 max-w-sm text-ink-soft">Write a few questions, open a game, and the room joins from their phones.</p>
-        <Link to="/quizzes/new" className="btn-primary min-h-12 px-6 text-lg"><Plus className="h-5 w-5" aria-hidden />New quiz</Link>
+        <p className="text-balance text-2xl font-extrabold">{say('No quizzes yet. Create your first one!')}</p>
+        <p className="mb-6 mt-2 max-w-sm text-ink-soft">{say('Write a few questions, open a game, and the room joins from their phones.')}</p>
+        <Link to="/quizzes/new" className="btn-primary min-h-12 px-6 text-lg"><Plus className="h-5 w-5" aria-hidden />{say('New quiz')}</Link>
       </div>
     );
   }
   return (
     <div className={clsx('grid grid-cols-1 gap-4 sm:grid-cols-2', className)}>
-      {quizzes ? quizzes.map(renderCard) : <><p className="sr-only" role="status">Loading your quizzes</p>{[0, 1, 2].map((i) => <Placeholder key={i} />)}</>}
+      {quizzes ? quizzes.map(renderCard) : <><p className="sr-only" role="status">{say('Loading your quizzes')}</p>{[0, 1, 2].map((i) => <Placeholder key={i} />)}</>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dices, Shield } from 'lucide-react';
 import { CARD_LOOK } from '../lib/cardLook.js';
+import { say } from '../lib/i18n.js';
 import { request } from '../lib/socket.js';
 import { toastError } from '../store/ui.js';
 import { Avatar } from './Avatar.jsx';
@@ -16,14 +17,14 @@ export function PowerCards({ powerups, defs, shields, doubleNext, onPlay }) {
       {powerups.filter((card) => defs[card.type] && CARD_LOOK[card.type]).map((card) => {
         const { Icon, color } = CARD_LOOK[card.type];
         return (
-          <button key={card.id} type="button" onClick={() => setOpen(card)} aria-label={`Power card: ${defs[card.type].name}`}
+          <button key={card.id} type="button" onClick={() => setOpen(card)} aria-label={say('Power card: {name}', { name: say(defs[card.type].name) })}
             className={`${color} grid h-12 w-12 place-items-center rounded-xl pb-1 text-white shadow-edge transition active:translate-y-0.5 active:shadow-pressed`}>
             <Icon aria-hidden />
           </button>
         );
       })}
-      {shields > 0 && <Armed className="bg-correct-soft text-correct" title="Active shields"><Shield className="h-5 w-5" role="img" aria-label="Shields:" />{shields}</Armed>}
-      {doubleNext && <Armed className="bg-gold-soft" title="Your next answer: twice the points, or none"><Dices className="h-5 w-5" role="img" aria-label="Double or Nothing:" />2X</Armed>}
+      {shields > 0 && <Armed className="bg-correct-soft text-correct" title={say('Active shields')}><Shield className="h-5 w-5" role="img" aria-label={say('Shields:')} />{shields}</Armed>}
+      {doubleNext && <Armed className="bg-gold-soft" title={say('Your next answer: twice the points, or none')}><Dices className="h-5 w-5" role="img" aria-label={say('Double or Nothing:')} />2X</Armed>}
       {open && <CardSheet type={open.type} def={defs[open.type]} onClose={() => setOpen(null)} onUse={(targetId) => { onPlay(open, targetId); setOpen(null); }} />}
     </div>
   );
@@ -40,18 +41,18 @@ function CardSheet({ type, def, onUse, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Modal sheet label={def.name} onClose={onClose} className="sm:max-w-md">
+    <Modal sheet label={say(def.name)} onClose={onClose} className="sm:max-w-md">
       <div className="pb-safe space-y-5 px-5 pt-5">
         <div className="flex items-center gap-4">
           <span className={`${color} grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-white shadow-edge`}><Icon className="h-8 w-8" aria-hidden /></span>
           <div>
-            <h2 className="text-2xl font-extrabold">{def.name}</h2>
-            <p className="text-ink-soft">{def.desc}</p>
+            <h2 className="text-2xl font-extrabold">{say(def.name)}</h2>
+            <p className="text-ink-soft">{say(def.desc)}</p>
           </div>
         </div>
         {picksTarget && (
-          targets === null ? <p className="hint py-4 text-center">Loading players…</p>
-            : targets.length === 0 ? <p className="hint py-4 text-center">Everybody has already answered.</p> : (
+          targets === null ? <p className="hint py-4 text-center">{say('Loading players…')}</p>
+            : targets.length === 0 ? <p className="hint py-4 text-center">{say('Everybody has already answered.')}</p> : (
               <div className="grid grid-cols-3 gap-2">
                 {targets.map((p) => (
                   <button key={p.id} type="button" onClick={() => onUse(p.id)} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-mist p-2 transition active:scale-95">
@@ -63,8 +64,8 @@ function CardSheet({ type, def, onUse, onClose }) {
             )
         )}
         <div className="flex gap-3">
-          <button type="button" onClick={onClose} className="btn-secondary flex-1">Keep it</button>
-          {!picksTarget && <button type="button" onClick={() => onUse()} className="btn-primary flex-1">Use it now</button>}
+          <button type="button" onClick={onClose} className="btn-secondary flex-1">{say('Keep it')}</button>
+          {!picksTarget && <button type="button" onClick={() => onUse()} className="btn-primary flex-1">{say('Use it now')}</button>}
         </div>
       </div>
     </Modal>

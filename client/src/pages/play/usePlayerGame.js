@@ -5,10 +5,12 @@ import { showReactions } from '../../components/Reactions.jsx';
 import { freshAccessToken } from '../../lib/api.js';
 import { CARD_LOOK } from '../../lib/cardLook.js';
 import { noteServerTime } from '../../lib/clock.js';
+import { relay, say } from '../../lib/i18n.js';
 import { music } from '../../lib/music.js';
 import { dropSeat, loadSeat, saveSeat } from '../../lib/seat.js';
 import { listen, onEveryConnect, parkSocket, request } from '../../lib/socket.js';
 import { sound } from '../../lib/sound.js';
+import { teamName } from '../../lib/words.js';
 import { toast, toastError } from '../../store/ui.js';
 
 const RETRY_MS = 1500;
@@ -171,7 +173,7 @@ export function usePlayerGame(pin) {
         seat = { ...seat, teamId: team.id };
         saveSeat(pin, seat);
         sound.play('pop', { volume: 0.5 });
-        toast(`The host moved you to Team ${team.name}`, { Icon: Shuffle });
+        toast(say('The host moved you to Team {name}', { name: teamName(team) }), { Icon: Shuffle });
         dispatch({ type: 'team', team });
       },
       'player:kicked': ({ reason }) => {
@@ -191,7 +193,7 @@ export function usePlayerGame(pin) {
           sound.play('fail', { volume: 0.7 });
           dispatch({ type: 'patch', patch: { frozen: { until: Date.now() + durationMs, from } } });
         }
-        if (message) toast(message, { Icon: (CARD_LOOK[effect] || CARD_LOOK.shield).Icon });
+        if (message) toast(relay(message), { Icon: (CARD_LOOK[effect] || CARD_LOOK.shield).Icon });
       },
     });
     const stopJoining = onEveryConnect(join);
@@ -225,7 +227,7 @@ export function usePlayerGame(pin) {
     try {
       const res = await request('power:activate', { cardId: card.id, targetId });
       sound.play('whoosh', { volume: 0.5 });
-      toast(res.message, { tone: 'success' });
+      toast(relay(res.message), { tone: 'success' });
       const patch = { powerups: res.powerups, shields: res.shields, doubleNext: res.doubleNext };
       if (res.hiddenChoiceIds) patch.hiddenChoiceIds = res.hiddenChoiceIds;
       if (res.startedAt) patch.startedAt = res.startedAt;

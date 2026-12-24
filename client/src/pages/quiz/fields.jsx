@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Select } from '../../components/Select.jsx';
 import { latinDigits } from '../../lib/digits.js';
+import { say } from '../../lib/i18n.js';
 import { whole } from '../../lib/words.js';
 
 export function Field({ label, hint, children }) {
@@ -23,7 +24,7 @@ export const TextInput = ({ onChange, className = '', ...props }) => (
 
 export const UrlField = ({ label, value, onChange, placeholder }) => (
   <Field label={label}>
-    {(id) => <input id={id} type="url" inputMode="url" autoComplete="off" className="input" value={value} onChange={(e) => onChange(e.target.value.trim())} placeholder={placeholder} maxLength={500} />}
+    {(id) => <input id={id} type="url" inputMode="url" dir="ltr" autoComplete="off" className="input rtl:text-right" value={value} onChange={(e) => onChange(e.target.value.trim())} placeholder={placeholder} maxLength={500} />}
   </Field>
 );
 
@@ -44,7 +45,7 @@ export function NumberField({ label, hint = '', value, onChange, min, max }) {
     if (n !== value) onChange(n);
   }
   return (
-    <Field label={label} hint={`${whole(min)} to ${whole(max)}. ${hint}`.trim()}>
+    <Field label={label} hint={`${say('{min} to {max}.', { min: whole(min), max: whole(max) })} ${hint}`.trim()}>
       {(id, hintId) => <input id={id} aria-describedby={hintId} inputMode="numeric" autoComplete="off" className="input" value={text} onChange={(e) => type(e.target.value)} onBlur={settle} />}
     </Field>
   );

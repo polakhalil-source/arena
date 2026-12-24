@@ -5,6 +5,7 @@ import { Overlays } from './components/Overlays.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { Loading, PageLoading } from './components/Status.jsx';
 import { refreshUser } from './lib/api.js';
+import { say, useLanguage } from './lib/i18n.js';
 import { page } from './lib/pages.js';
 import { useAuthStore } from './store/auth.js';
 import { closeDialog } from './store/ui.js';
@@ -32,6 +33,7 @@ const guarded = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
 export default function App() {
   const user = useAuthStore((s) => s.user);
   const { pathname, state } = useLocation();
+  const language = useLanguage((s) => s.language); // a new one draws the whole app anew: nothing below listens for it
 
   // Checks the login on the way in: api.js signs the user out when the server says it is over. The dashboard asks by itself.
   useEffect(() => { if (useAuthStore.getState().accessToken && pathname !== '/dashboard') refreshUser(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -39,9 +41,12 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     closeDialog(null); // a question about the page that was just left
-    const [, title] = TITLES.find(([start]) => pathname.startsWith(start)) || [];
-    document.title = title ? `${title} · Arena` : START_TITLE;
   }, [pathname]);
+
+  useEffect(() => {
+    const [, title] = TITLES.find(([start]) => pathname.startsWith(start)) || [];
+    document.title = title ? `${say(title)} · Arena` : say(START_TITLE);
+  }, [pathname, language]);
 
   // Signing in goes back to the page that asked for it, such as a game that is being hosted.
   const guest = (element) => (user ? <Navigate to={state?.from || '/dashboard'} replace /> : element);
